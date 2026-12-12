@@ -6,6 +6,7 @@ import com.ankan.flashsale.AbstractIntegrationTest;
 import com.ankan.flashsale.inventory.ReservationResult.Outcome;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -79,11 +80,11 @@ class StockServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void aRetryIsNotInFlightOnceItsReservationHasSettled() {
+    void aRetryIsNotInFlightOnceItsReservationIsClaimed() {
         openSale(1, 1);
         UUID key = UUID.randomUUID();
-        stockService.reserve(saleId, user, key);
-        redis.delete("sale:{" + saleId + "}:inflight");
+        UUID id = stockService.reserve(saleId, user, key).reservationId();
+        stockService.claim(new Reservation(id, saleId, user, key));
 
         assertThat(stockService.reserve(saleId, user, key).outcome()).isEqualTo(Outcome.REPLAYED);
     }
@@ -107,11 +108,59 @@ class StockServiceTest extends AbstractIntegrationTest {
         UUID id = stockService.reserve(saleId, user, key).reservationId();
         Reservation reservation = new Reservation(id, saleId, user, key);
 
-        assertThat(stockService.release(reservation)).isTrue();
-        assertThat(stockService.release(reservation)).isFalse();
+        assertThat(stockService.release(reservation)).isEqualTo(ReleaseResult.RELEASED);
+        assertThat(stockService.release(reservation)).isEqualTo(ReleaseResult.ALREADY_RELEASED);
 
         assertThat(stockService.remaining(saleId)).hasValue(1);
         assertThat(stockService.inFlight(saleId)).isZero();
+    }
+
+    @Test
+    void aClaimedReservationCannotBeReleasedByTheApi() {
+        openSale(1, 1);
+        Reservation reservation = reserveFor(user);
+
+        assertThat(stockService.claim(reservation)).isTrue();
+
+        assertThat(stockService.releaseIfUnclaimed(reservation)).isEqualTo(ReleaseResult.CLAIMED);
+        assertThat(stockService.remaining(saleId)).hasValue(0);
+        assertThat(stockService.claim(reservation)).as("redelivered event").isTrue();
+    }
+
+    @Test
+    void aReleasedReservationCannotBeClaimed() {
+        openSale(1, 1);
+        Reservation reservation = reserveFor(user);
+
+        assertThat(stockService.releaseIfUnclaimed(reservation)).isEqualTo(ReleaseResult.RELEASED);
+
+        assertThat(stockService.claim(reservation)).isFalse();
+    }
+
+    @Test
+    void exactlyOneSideWinsWhenClaimAndReleaseRace() throws Exception {
+        openSale(200, 200);
+        for (int i = 0; i < 200; i++) {
+            Reservation reservation = reserveFor(user);
+            int before = stockService.remaining(saleId).orElseThrow();
+            var claim = CompletableFuture.supplyAsync(() -> stockService.claim(reservation));
+            var release = CompletableFuture.supplyAsync(() -> stockService.releaseIfUnclaimed(reservation));
+
+            boolean claimed = claim.get();
+
+            assertThat(release.get()).isEqualTo(claimed ? ReleaseResult.CLAIMED : ReleaseResult.RELEASED);
+            assertThat(stockService.remaining(saleId)).hasValue(claimed ? before : before + 1);
+        }
+    }
+
+    @Test
+    void findsOldUnclaimedReservations() {
+        openSale(5, 5);
+        Reservation stuck = reserveFor(user);
+        stockService.claim(reserveFor(user));
+
+        assertThat(stockService.unclaimedSince(saleId, now.plusSeconds(60), 10)).containsExactly(stuck);
+        assertThat(stockService.unclaimedSince(saleId, now.minusSeconds(60), 10)).isEmpty();
     }
 
     @Test
@@ -133,7 +182,8 @@ class StockServiceTest extends AbstractIntegrationTest {
 
     @Test
     void releasingForASaleThatIsNotLoadedCreatesNoStock() {
-        assertThat(stockService.release(new Reservation(UUID.randomUUID(), saleId, user, UUID.randomUUID()))).isFalse();
+        assertThat(stockService.release(new Reservation(UUID.randomUUID(), saleId, user, UUID.randomUUID())))
+                .isEqualTo(ReleaseResult.SALE_NOT_LOADED);
 
         assertThat(stockService.remaining(saleId)).isEmpty();
     }
@@ -158,6 +208,11 @@ class StockServiceTest extends AbstractIntegrationTest {
 
     private boolean warmUp(int stock, int limit, Instant startsAt, Instant endsAt) {
         return stockService.warmUp(saleId, stock, limit, startsAt, endsAt, endsAt.plusSeconds(600));
+    }
+
+    private Reservation reserveFor(UUID userId) {
+        UUID key = UUID.randomUUID();
+        return new Reservation(stockService.reserve(saleId, userId, key).reservationId(), saleId, userId, key);
     }
 
     private ReservationResult reserve(UUID userId) {

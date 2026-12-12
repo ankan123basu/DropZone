@@ -9,7 +9,7 @@
 -- A retry gets its original answer. This comes first so that it still works once the sale has sold out or ended.
 local previous = redis.call('GET', KEYS[4])
 if previous then
-  -- Still in flight means no order exists yet. The first attempt may have reserved the unit and then timed out or
+  -- Still in flight means the worker has not claimed it. The first attempt may have reserved the unit and then timed out or
   -- crashed before publishing its event, so the caller has to publish it again.
   if redis.call('ZSCORE', KEYS[5], previous .. ARGV[2]) then
     return {'REPLAYED_IN_FLIGHT', previous}

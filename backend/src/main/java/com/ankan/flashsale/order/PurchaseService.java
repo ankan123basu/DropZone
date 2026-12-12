@@ -2,6 +2,7 @@ package com.ankan.flashsale.order;
 
 import com.ankan.flashsale.common.error.ApiException;
 import com.ankan.flashsale.common.error.ErrorCode;
+import com.ankan.flashsale.inventory.ReleaseResult;
 import com.ankan.flashsale.inventory.Reservation;
 import com.ankan.flashsale.inventory.ReservationResult;
 import com.ankan.flashsale.inventory.StockService;
@@ -54,13 +55,15 @@ public class PurchaseService {
         try {
             publish(reservation);
         } catch (RuntimeException publishFailure) {
-            // Without an event no order will ever exist, so the unit has to go back on sale.
             log.error("Could not publish reservation {}, releasing it", reservation.id(), publishFailure);
             try {
-                stockService.release(reservation);
+                // A publish that timed out may still have reached Kafka. If the worker got there first, the purchase
+                // succeeded after all. Otherwise the unit is released and the worker will reject the late event.
+                if (stockService.releaseIfUnclaimed(reservation) == ReleaseResult.CLAIMED) {
+                    return;
+                }
             } catch (RuntimeException releaseFailure) {
-                // The unit stays held, which undersells but never oversells. It is still in the in-flight set,
-                // so reconciliation can find it.
+                // The reservation is still in flight, so the recovery job will publish it later.
                 log.error("Could not release reservation {}", reservation.id(), releaseFailure);
             }
             throw purchaseUnavailable();

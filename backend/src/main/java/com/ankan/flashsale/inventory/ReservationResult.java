@@ -9,9 +9,9 @@ public record ReservationResult(Outcome outcome, UUID reservationId) {
     public enum Outcome {
         /** A new unit was reserved. */
         RESERVED,
-        /** The same request was already accepted and its order exists. */
+        /** The same request was already accepted, and the worker has claimed it. */
         REPLAYED,
-        /** The same request was already accepted, but no order exists yet. Its event may never have been sent. */
+        /** The same request was already accepted, but the worker has not claimed it yet. Its event may be lost. */
         REPLAYED_IN_FLIGHT,
         SALE_NOT_ACTIVE,
         LIMIT_REACHED,

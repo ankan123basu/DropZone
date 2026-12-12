@@ -3,6 +3,7 @@ package com.ankan.flashsale.order;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
@@ -140,6 +141,20 @@ class PurchaseApiTest extends AbstractIntegrationTest {
         var event = ArgumentCaptor.forClass(ReservationCreated.class);
         verify(publisher).publish(event.capture());
         assertThat(event.getValue().reservation()).isEqualTo(new Reservation(stranded, saleId, user, key));
+    }
+
+    @Test
+    void aPublishThatTimedOutButArrivedIsStillASuccess() {
+        openSale(1, 1);
+        doAnswer(call -> {
+            // The event reached Kafka and the worker claimed it, but the API never saw the acknowledgement.
+            stockService.claim(call.getArgument(0, ReservationCreated.class).reservation());
+            throw new IllegalStateException("timed out");
+        }).when(publisher).publish(any());
+
+        assertThat(post(user, UUID.randomUUID().toString())).hasStatus(202);
+
+        assertThat(stockService.remaining(saleId)).hasValue(0);
     }
 
     @Test
