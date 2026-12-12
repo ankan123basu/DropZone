@@ -1,0 +1,13 @@
+# Local development: the app runs on the host, infrastructure runs in Docker.
+spring:
+  config:
+    # Reuse the .env file that Docker Compose reads. The path is relative to backend/.
+    import: "optional:file:../.env[.properties]"
+
+server:
+  # Local requests only.
+  address: 127.0.0.1
+
+logging:
+  level:
+    com.ankan.flashsale: DEBUG

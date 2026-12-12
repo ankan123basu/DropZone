@@ -1,0 +1,4 @@
+# Production: every connection setting and secret comes from environment variables.
+server:
+  # The app sits behind a reverse proxy, so trust its X-Forwarded-* headers for scheme and client IP.
+  forward-headers-strategy: native

@@ -11,13 +11,13 @@ Update this file after every feature: tick the box and add one line on what was 
 ## Phase 1: Foundation (Sat 12 Dec)
 
 - [x] `infra/docker-compose.yml`: Postgres, Redis, Kafka (KRaft), Kafka UI. Health-checked, bound to 127.0.0.1
-- [ ] Spring Boot skeleton with profiles
-- [ ] Flyway V1 schema
+- [x] Spring Boot skeleton with profiles. Spring Boot 4.2.0, dev and prod profiles, health probes, JaCoCo report
+- [x] Flyway V1 schema. All six tables from the data model, with constraints and indexes
 - [ ] Product and sale entities, admin create endpoints
 - [ ] Global error handling (Problem Details)
 - [ ] Correlation ID filter
 - [ ] Swagger UI
-- [ ] Testcontainers base class
+- [x] Testcontainers base class. Postgres now; Redis joins in Phase 2 and Kafka in Phase 4
 - [ ] Naive purchase endpoint (`naive` profile only)
 - [ ] k6 `naive-oversell.js`
 - [ ] GitHub Actions `ci.yml`

@@ -1,0 +1,36 @@
+# Settings shared by every profile.
+spring:
+  application:
+    name: dropzone
+  profiles:
+    # Used only when no profile is active, so a fresh checkout runs without extra flags.
+    default: dev
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:dropzone}
+    username: ${POSTGRES_USER:dropzone}
+    # No default: a missing password should stop startup rather than fall back to a known value.
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that the entities match it.
+    hibernate:
+      ddl-auto: validate
+    # Off so a request does not hold a database connection until its response is fully written.
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
