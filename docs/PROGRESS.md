@@ -10,7 +10,7 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 1: Foundation (Sat 12 Dec)
 
-- [ ] `infra/docker-compose.yml`: Postgres, Redis, Kafka (KRaft), Kafka UI
+- [x] `infra/docker-compose.yml`: Postgres, Redis, Kafka (KRaft), Kafka UI. Health-checked, bound to 127.0.0.1
 - [ ] Spring Boot skeleton with profiles
 - [ ] Flyway V1 schema
 - [ ] Product and sale entities, admin create endpoints
