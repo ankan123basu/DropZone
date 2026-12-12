@@ -85,6 +85,36 @@ In a second terminal, from the repo root:
 docker run --rm -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://host.docker.internal:8081 grafana/k6:2.4.0 run /load-tests/scripts/spike-purchase.js
 ```
 
-## 3. DropZone under sustained spike load
+### With Kafka and Postgres orders
+
+The rush after Phase 4, with the API and the worker as separate processes. Every accepted purchase now waits for Kafka's
+acknowledgement, and the worker writes the orders.
+
+| Run | Accepted | Orders in Postgres | Oversold | Errors | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|
+| 1 | 100 | 100 | **0** | 0 | 836 ms | 1,044 ms | 1,342 ms |
+| 2 | 100 | 100 | **0** | 0 | 371 ms | 786 ms | 1,162 ms |
+| 3 | 100 | 100 | **0** | 0 | 641 ms | 2,673 ms | 2,912 ms |
+
+## 3. Failures during the rush
+
+**13 Dec 2026.** The same 500 buyers and 100 pairs, with one component stopped after the sale opened and before the
+buyers arrived.
+
+| Stopped | Accepted | Orders | Still in stock | Oversold |
+|---|---|---|---|---|
+| Worker, until after the rush | 100 | 100 | 0 | **0** |
+| Kafka, for about 12 seconds | 94 | 94 | 6 | **0** |
+
+- **Worker down:** buyers noticed nothing. The orders appeared once a new worker had taken over.
+- **Kafka down:** 862 reservations were made and rolled back while buyers retried. 106 of the 1,000 presses ran out of
+  retries and failed. All 94 buyers who were told "accepted" got an order, and the 6 remaining pairs stayed on sale.
+
+Afterwards, stock plus active orders came to exactly 100 for each of the 20 sales created during the tests. What went
+wrong along the way, and what it changed, is in [ADR 0008](adr/0008-reservation-claims-and-retries.md).
+
+To repeat a failure run, add `-e PAUSE_SECONDS=6` to the k6 command and stop the component during that pause.
+
+## 4. DropZone under sustained spike load
 
 Phase 7.

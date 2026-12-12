@@ -11,3 +11,5 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0004](0004-sale-window-and-warm-up.md) | Redis's clock opens the sale, and lost stock is never reloaded | Accepted |
 | [0005](0005-stateless-jwt-access-tokens.md) | Stateless JWT access tokens | Accepted |
 | [0006](0006-rate-limiting.md) | Rate limits per user and per IP | Accepted |
+| [0007](0007-direct-publish-and-outbox.md) | Publish directly on the hot path, use an outbox for database changes | Accepted |
+| [0008](0008-reservation-claims-and-retries.md) | Claim each reservation once, and retry by kind of failure | Accepted |

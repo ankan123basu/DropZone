@@ -16,7 +16,7 @@ although no event had been sent. The buyer would have waited for an order that w
 
 1. The key is stored per sale **and per user**: `sale:{id}:idem:{userId}:{key}`. One user's key can never return
    another user's reservation.
-2. Each reservation stays in an in-flight set until its order exists. A retry that finds its reservation still in
+2. Each reservation stays in an in-flight set until the worker claims it. A retry that finds its reservation still in
    flight **publishes the event again**. Consumers ignore duplicates.
 3. If the first publish fails, the unit is released and the key is deleted, so the same key can buy again.
 4. If a *republish* fails, the unit is **not** released, because the first event may have been sent.
@@ -30,12 +30,13 @@ although no event had been sent. The buyer would have waited for an order that w
 
 ## Consequences
 
-- An event can be published more than once, so the order consumer must be idempotent (Phase 4).
+- An event can be published more than once, so the order consumer must be idempotent
+  ([0008](0008-reservation-claims-and-retries.md)).
 - In-flight entries hold the reservation, user and key, so a stranded unit can be recovered from Redis alone.
 
 ## Failure modes
 
 - **The client never retries after a timeout:** the unit stays reserved without an order. This undersells but never
-  oversells. A recovery job that republishes old in-flight reservations is planned for Phase 4.
-- **A timed-out publish had actually reached Kafka:** releasing the unit could then lead to an oversell. This is open
-  question 1 in [PROGRESS.md](../PROGRESS.md) and must be settled in Phase 4.
+  oversells. The recovery job publishes it again after a minute, and the unpaid order then expires.
+- **A timed-out publish had actually reached Kafka:** releasing the unit could then lead to an oversell.
+  [0008](0008-reservation-claims-and-retries.md) prevents this with claims.

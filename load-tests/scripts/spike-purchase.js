@@ -37,7 +37,10 @@ export const options = {
 export function setup() {
   // Buyers first: the sale should open only when everyone is ready.
   const tokens = registerBuyers(BUYERS);
-  return { tokens, saleId: createLiveSale(STOCK) };
+  const saleId = createLiveSale(STOCK);
+  // Failure tests use this pause to stop a component before the buyers arrive.
+  sleep(Number(__ENV.PAUSE_SECONDS || 0));
+  return { tokens, saleId };
 }
 
 export default function ({ tokens, saleId }) {

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 3 complete; 4, Kafka and outbox, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 4 complete; 5, Payment, expiry, waiting room and SSE, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -48,13 +48,15 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 4: Kafka and outbox (Tue 15 – Wed 16 Dec)
 
-- [ ] Topic config
-- [ ] Idempotent producer with compensation
-- [ ] Worker role
-- [ ] Recovery job: republish reservations that stay in flight too long
-- [ ] Order consumer: idempotent, retries, DLT
-- [ ] Outbox table and relay
-- [ ] Kafka and outbox tests
+- [x] Topic config. Created at startup, because the broker does not create topics by itself
+- [x] Idempotent producer with compensation ([ADR 0007](adr/0007-direct-publish-and-outbox.md))
+- [x] Worker role. `APP_ROLE` is `api`, `worker` or `all`
+- [x] Recovery job: republish reservations that stay in flight too long
+- [x] Order consumer: idempotent, retries, DLT ([ADR 0008](adr/0008-reservation-claims-and-retries.md))
+- [x] Outbox table and relay
+- [x] Kafka and outbox tests
+- [x] `GET /orders/me` and `GET /orders/{id}`, which no phase listed
+- [x] Live failure runs: worker dead and Kafka dead while buyers arrive. Every unit accounted for
 
 *Done when:* purchases become orders in Postgres asynchronously and duplicate events are no-ops.
 
@@ -109,6 +111,10 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Deferred work
 
+- Published outbox rows are never deleted. Add a cleanup job if time allows (Phase 8).
+- Reconciliation must tolerate the moment between a claim and its order (ADR 0008), for example by reporting only a
+  mismatch seen twice in a row (Phase 8).
+- The worker loads sales into Redis, so a sale cannot open while every worker is down. Run two in production.
 - `/actuator/prometheus` needs no login, so that Prometheus can read it. Nginx must not expose `/actuator` (Phase 7).
 
 ## Differences from CLAUDE.md
@@ -117,13 +123,3 @@ Update this file after every feature: tick the box and add one line on what was 
 - Redis: idempotency keys are `sale:{id}:idem:{userId}:{key}` instead of `idem:{key}` (ADR 0003).
 - Redis: `sale:{id}:released` instead of `released:{saleId}`, plus a new `sale:{id}:inflight`, so that all keys of a sale
   share one cluster slot (ADR 0002).
-
-## Open design questions
-
-Gaps in the spec to settle before the phase that needs them.
-
-1. **Ambiguous publish timeouts (Phase 4).** A timed-out publish may still have reached Kafka. Releasing the stock
-   then allows an order for a unit that has been resold, which is an oversell. The worker needs a way to
-   reject events for released reservations.
-2. **Dead-lettered reservations (Phase 4).** A `ReservationCreated` event that ends in the dead-letter topic leaves its
-   unit reserved with no order. Decide whether the dead-letter handler releases it.

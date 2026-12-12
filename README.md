@@ -4,7 +4,8 @@
 
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
-> **Status: in development.** Atomic reservations, login and rate limiting work. Kafka order processing and the frontend are still to come.
+> **Status: in development.** Purchases work from login to a saved order, through Redis, Kafka and Postgres. Payment, the waiting room
+> and the frontend are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
