@@ -41,6 +41,30 @@ The flows are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Frontend | React, Vite, TypeScript, Tailwind CSS |
 | Infrastructure | Docker Compose, Nginx, GitHub Actions |
 
+## Run locally
+
+You need Docker and JDK 21 or newer. From the repo root, in PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+cd backend; .\mvnw.cmd spring-boot:run
+```
+
+| What | Where |
+|---|---|
+| API docs (Swagger) | http://localhost:8081/swagger-ui.html |
+| Health | http://localhost:8081/actuator/health |
+| Kafka UI | http://localhost:8090 |
+
+Run the tests with `.\mvnw.cmd verify` from `backend/`. They start their own containers, so only Docker is needed.
+
+## The problem, measured
+
+An ordinary "count the orders, then insert" endpoint, with 500 simultaneous buyers and 100 pairs in stock,
+sold **139 to 184 pairs** across three runs. Every extra buyer was told the purchase succeeded.
+See the [load test report](docs/LOAD_TEST_REPORT.md).
+
 ## Project structure
 
 ```

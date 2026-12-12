@@ -44,4 +44,11 @@ class FlashSaleApplicationTest extends AbstractIntegrationTest {
                 .hasStatus(404)
                 .bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
     }
+
+    @Test
+    void naiveEndpointIsAbsentOutsideItsProfile() {
+        assertThat(mvc.post().uri("/api/naive/sales/00000000-0000-0000-0000-000000000000/purchase"))
+                .hasStatus(404)
+                .bodyJson().extractingPath("$.detail").asString().startsWith("No static resource");
+    }
 }

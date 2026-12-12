@@ -18,8 +18,8 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] Correlation ID filter. `X-Request-Id` in logs and responses; unsafe client values are replaced
 - [x] Swagger UI at `/swagger-ui.html`
 - [x] Testcontainers base class. Postgres now; Redis joins in Phase 2 and Kafka in Phase 4
-- [ ] Naive purchase endpoint (`naive` profile only)
-- [ ] k6 `naive-oversell.js`
+- [x] Naive purchase endpoint (`naive` profile only). Plain check-then-insert, no artificial delay
+- [x] k6 `naive-oversell.js`. Three runs sold 184, 157 and 139 pairs from a stock of 100
 - [ ] GitHub Actions `ci.yml`
 
 *Done when:* `docker compose up` and the app run, CI is green, and k6 proves overselling.
@@ -103,6 +103,12 @@ Update this file after every feature: tick the box and add one line on what was 
 - [ ] `API.md`
 - [ ] Demo GIF and screenshots
 - [ ] Code cleanup and final full test run
+
+## Deferred work
+
+- Dev seed data (admin, demo user, demo sale): Phase 3, because it needs BCrypt from the auth work.
+- Admin endpoints are open until Phase 3. The dev profile listens on 127.0.0.1 only.
+- JaCoCo 70% check: Phase 2 onwards, as `inventory`, `order`, `outbox` and `payment` gain code.
 
 ## Open design questions
 
