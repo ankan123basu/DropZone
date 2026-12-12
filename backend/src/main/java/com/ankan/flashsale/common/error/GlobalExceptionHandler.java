@@ -38,6 +38,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(ex.code(), ex.getMessage());
     }
 
+    @ExceptionHandler(RateLimitedException.class)
+    ResponseEntity<ProblemDetail> handleRateLimited(RateLimitedException ex) {
+        return ResponseEntity.status(ex.code().status())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .body(problem(ex.code(), ex.getMessage()));
+    }
+
     /** The token is missing, malformed, expired or has a bad signature. The reason is not disclosed. */
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> handleUnauthenticated() {

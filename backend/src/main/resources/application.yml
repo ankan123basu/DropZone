@@ -71,6 +71,18 @@ dropzone:
   cors:
     # Comma-separated
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+  rate-limit:
+    # A burst of up to "requests", refilled evenly over "period"
+    auth-per-ip:
+      requests: ${RATE_LIMIT_AUTH_PER_IP:10}
+      period: PT1M
+    # Higher than the per-user limit, because many users can share one IP
+    purchase-per-ip:
+      requests: ${RATE_LIMIT_PURCHASE_PER_IP:100}
+      period: PT10S
+    purchase-per-user:
+      requests: ${RATE_LIMIT_PURCHASE_PER_USER:10}
+      period: PT10S
   sale:
     # How long before the start a sale's stock is loaded into Redis
     warm-up-lead: ${SALE_WARM_UP_LEAD:PT1M}

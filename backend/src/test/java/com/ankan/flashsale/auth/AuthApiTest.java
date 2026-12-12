@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ankan.flashsale.AbstractIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -21,6 +22,8 @@ class AuthApiTest extends AbstractIntegrationTest {
     @Autowired
     private UserRepository users;
 
+    // Its own address per test, so the tests do not use up each other's rate limit
+    private final String ip = "2001:db8::" + Integer.toHexString(ThreadLocalRandom.current().nextInt(1, 65_536));
     private final String email = "buyer-" + UUID.randomUUID() + "@example.com";
 
     @Test
@@ -74,7 +77,8 @@ class AuthApiTest extends AbstractIntegrationTest {
     }
 
     private MvcTestResult send(String action, String email, String password) {
-        return mvc.post().uri("/api/auth/" + action).contentType(MediaType.APPLICATION_JSON)
+        return mvc.post().uri("/api/auth/" + action).remoteAddress(ip)
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"%s\", \"password\": \"%s\"}".formatted(email, password))
                 .exchange();
     }
