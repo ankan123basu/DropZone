@@ -4,7 +4,7 @@
 
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
-> **Status: in development.** Atomic reservations work. Login, Kafka order processing and the frontend are still to come.
+> **Status: in development.** Atomic reservations, login and rate limiting work. Kafka order processing and the frontend are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
@@ -58,6 +58,9 @@ cd backend; .\mvnw.cmd spring-boot:run
 | API docs (Swagger) | http://localhost:8081/swagger-ui.html |
 | Health | http://localhost:8081/actuator/health |
 | Kafka UI | http://localhost:8090 |
+
+The dev profile creates `admin@dropzone.local` (password `local-admin`) and `user@dropzone.local` (password
+`local-user`). Log in through Swagger, then paste the token into **Authorize**.
 
 Run the tests with `.\mvnw.cmd verify` from `backend/`. They start their own containers, so only Docker is needed.
 

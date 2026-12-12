@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 2 complete; 3, Auth and rate limiting, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 3 complete; 4, Kafka and outbox, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -30,17 +30,19 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] `reserve_stock.lua` and `release_stock.lua` ([ADR 0002](adr/0002-atomic-reservation-in-redis-lua.md))
 - [x] Idempotency. Keys belong to a user, and retries resend events that may be lost ([ADR 0003](adr/0003-idempotency-and-lost-replies.md))
 - [x] Per-user limit
-- [x] Purchase endpoint, with the Kafka publisher stubbed behind an interface. Buyer ID comes from a dev-only header until Phase 3
+- [x] Purchase endpoint, with the Kafka publisher stubbed behind an interface
 - [x] Concurrency, idempotency and limit tests. 1,000 parallel buyers, 100 units, exactly 100 reservations
 
 *Done when:* the concurrency test passes and k6 shows zero oversells.
 
 ## Phase 3: Auth and rate limiting (Mon 14 Dec)
 
-- [ ] Register and login with JWT
-- [ ] Roles
-- [ ] Bucket4j limits per user and per IP
-- [ ] CORS
+- [x] Register and login with JWT ([ADR 0005](adr/0005-stateless-jwt-access-tokens.md))
+- [x] Roles. Admin endpoints need ADMIN, and any endpoint not listed as public needs a login
+- [x] Bucket4j limits per user and per IP ([ADR 0006](adr/0006-rate-limiting.md))
+- [x] CORS. Only the frontend origin
+- [x] Dev seed data: admin, demo user and demo sale
+- [x] k6 scripts log in, and the rush runs with all limits active
 
 *Done when:* protected endpoints work and a 429 comes back with Problem Details.
 
@@ -107,10 +109,7 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Deferred work
 
-- Dev seed data (admin, demo user, demo sale): Phase 3, because it needs BCrypt from the auth work.
-- Admin endpoints are open until Phase 3. The dev profile listens on 127.0.0.1 only.
-- `PurchaseController` trusts `X-Demo-User-Id` and is disabled in the prod profile. Phase 3 replaces the header with the
-  logged-in user.
+- `/actuator/prometheus` needs no login, so that Prometheus can read it. Nginx must not expose `/actuator` (Phase 7).
 
 ## Differences from CLAUDE.md
 

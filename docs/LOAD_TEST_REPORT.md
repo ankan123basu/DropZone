@@ -60,7 +60,26 @@ reservations. It did not oversell, but 91 units were held for buyers who had bee
 - A retry would have returned "accepted" without ever sending the event. Retries now send it again while no order
   exists. See [ADR 0003](adr/0003-idempotency-and-lost-replies.md).
 
-**Reproduce it:** start the app as above, then from the repo root:
+### With login and rate limits
+
+The same rush after Phase 3. Each of the 500 buyers has an account, a token and an IP address of their own, and every
+rate limit is active. The latencies cover only the purchase requests.
+
+| Run | Accepted | Rejected | Oversold | Errors | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|
+| 1 | 100 | 900 | **0** | 0 | 482 ms | 685 ms | 780 ms |
+| 2 | 100 | 900 | **0** | 0 | 262 ms | 383 ms | 413 ms |
+| 3 | 100 | 900 | **0** | 0 | 293 ms | 458 ms | 528 ms |
+
+Registering the buyers warms the JVM up before the rush, so these runs have no cold start.
+
+**Reproduce it:** from `backend/`, start the app with the load test profile:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev,loadtest"
+```
+
+In a second terminal, from the repo root:
 
 ```powershell
 docker run --rm -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://host.docker.internal:8081 grafana/k6:2.4.0 run /load-tests/scripts/spike-purchase.js

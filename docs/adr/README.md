@@ -9,3 +9,5 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0002](0002-atomic-reservation-in-redis-lua.md) | Reserve stock with one atomic Redis Lua script | Accepted |
 | [0003](0003-idempotency-and-lost-replies.md) | Idempotency keys and lost replies | Accepted |
 | [0004](0004-sale-window-and-warm-up.md) | Redis's clock opens the sale, and lost stock is never reloaded | Accepted |
+| [0005](0005-stateless-jwt-access-tokens.md) | Stateless JWT access tokens | Accepted |
+| [0006](0006-rate-limiting.md) | Rate limits per user and per IP | Accepted |
