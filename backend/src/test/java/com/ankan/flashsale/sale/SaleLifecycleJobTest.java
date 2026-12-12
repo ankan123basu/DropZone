@@ -2,7 +2,7 @@ package com.ankan.flashsale.sale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ankan.flashsale.AbstractIntegrationTest;
+import com.ankan.flashsale.AbstractWorkerTest;
 import com.ankan.flashsale.inventory.StockService;
 import com.ankan.flashsale.product.Product;
 import com.ankan.flashsale.product.ProductRepository;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-class SaleLifecycleJobTest extends AbstractIntegrationTest {
+class SaleLifecycleJobTest extends AbstractWorkerTest {
 
     @Autowired
     private SaleLifecycleJob job;

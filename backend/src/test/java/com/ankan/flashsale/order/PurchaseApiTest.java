@@ -10,24 +10,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.ankan.flashsale.AbstractIntegrationTest;
+import com.ankan.flashsale.Parallel;
 import com.ankan.flashsale.auth.Role;
 import com.ankan.flashsale.common.error.ApiException;
 import com.ankan.flashsale.inventory.Reservation;
 import com.ankan.flashsale.inventory.StockService;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +49,7 @@ class PurchaseApiTest extends AbstractIntegrationTest {
     void thousandParallelBuyersGetExactlyTheHundredUnitsInStock() throws Exception {
         openSale(100, 1);
 
-        List<String> outcomes = inParallel(1_000, i -> attempt(UUID.randomUUID(), UUID.randomUUID()));
+        List<String> outcomes = Parallel.run(1_000, i -> attempt(UUID.randomUUID(), UUID.randomUUID()));
 
         assertThat(countByOutcome(outcomes)).containsOnly(
                 Map.entry("ACCEPTED", 100L), Map.entry("SOLD_OUT", 900L));
@@ -73,7 +66,7 @@ class PurchaseApiTest extends AbstractIntegrationTest {
         openSale(100, 5);
         UUID key = UUID.randomUUID();
 
-        List<UUID> ids = inParallel(10, i -> purchaseService.purchase(saleId, user, key).reservationId());
+        List<UUID> ids = Parallel.run(10, i -> purchaseService.purchase(saleId, user, key).reservationId());
 
         assertThat(ids).hasSize(10).containsOnly(ids.getFirst());
         assertThat(stockService.remaining(saleId)).hasValue(99);
@@ -87,7 +80,7 @@ class PurchaseApiTest extends AbstractIntegrationTest {
     void oneUserCannotBeatTheLimitWithParallelRequests() throws Exception {
         openSale(100, 2);
 
-        List<String> outcomes = inParallel(50, i -> attempt(user, UUID.randomUUID()));
+        List<String> outcomes = Parallel.run(50, i -> attempt(user, UUID.randomUUID()));
 
         assertThat(countByOutcome(outcomes)).containsOnly(
                 Map.entry("ACCEPTED", 2L), Map.entry("LIMIT_REACHED", 48L));
@@ -186,28 +179,6 @@ class PurchaseApiTest extends AbstractIntegrationTest {
 
     private static Map<String, Long> countByOutcome(List<String> outcomes) {
         return outcomes.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-    }
-
-    /** Runs all tasks at once: each waits at the latch until every thread is ready. */
-    private static <T> List<T> inParallel(int tasks, IntFunction<T> task) throws Exception {
-        CountDownLatch ready = new CountDownLatch(tasks);
-        CountDownLatch go = new CountDownLatch(1);
-        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<Future<T>> futures = IntStream.range(0, tasks)
-                    .mapToObj(i -> executor.submit((Callable<T>) () -> {
-                        ready.countDown();
-                        go.await();
-                        return task.apply(i);
-                    }))
-                    .toList();
-            ready.await();
-            go.countDown();
-            List<T> results = new ArrayList<>();
-            for (Future<T> future : futures) {
-                results.add(future.get());
-            }
-            return results;
-        }
     }
 
     private MvcTestResult post(UUID userId, String key) {

@@ -28,10 +28,38 @@ spring:
       timeout: 3s
       repositories:
         enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      # Without its topics the app cannot sell anything, so a failure to create them stops startup.
+      fail-fast: true
+    producer:
+      # Wait until every in-sync replica has the event.
+      acks: all
+      properties:
+        # The broker discards duplicates caused by the producer's own retries.
+        enable.idempotence: true
+        # A buyer is waiting, so stop after a few seconds instead of the default two minutes.
+        delivery.timeout.ms: 4000
+        request.timeout.ms: 2000
+        max.block.ms: 2000
+    consumer:
+      # Offsets are committed only after a message was processed. A crash causes a repeat, never a loss.
+      enable-auto-commit: false
+      # A new consumer group starts with the oldest events instead of skipping them.
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+      concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
   jackson:
     deserialization:
       # Reject 1999.5 for a whole-number field. The default silently truncates it, which is wrong for money.
       accept-float-as-int: false
+  task:
+    scheduling:
+      pool:
+        # The default of one thread would let a job that waits for Kafka hold up all the others.
+        size: 4
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -64,6 +92,8 @@ springdoc:
     enabled: true
 
 dropzone:
+  # api: HTTP endpoints. worker: Kafka consumers and scheduled jobs. all: both in one process, for local development.
+  role: ${APP_ROLE:all}
   jwt:
     # No default: startup fails without a secret instead of signing tokens with a known one.
     secret: ${JWT_SECRET}
@@ -92,3 +122,9 @@ dropzone:
     redis-retention: ${SALE_REDIS_RETENTION:PT24H}
   purchase:
     idempotency-ttl: ${IDEMPOTENCY_TTL:PT24H}
+    # Reservations that no worker has claimed after this time are published again
+    recover-after: ${RESERVATION_RECOVER_AFTER:PT30S}
+    recovery-interval: ${RESERVATION_RECOVERY_INTERVAL:PT15S}
+  outbox:
+    # The longest an order event waits before it is sent to Kafka
+    relay-interval: ${OUTBOX_RELAY_INTERVAL:PT0.5S}

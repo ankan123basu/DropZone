@@ -9,6 +9,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -19,9 +20,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * stop them after each test class while Spring's cached context still points at them. Testcontainers
  * removes them when the JVM exits.
  *
- * <p>Postgres and Redis are shared between test classes, so a test must not assume that they start empty.
+ * <p>Tests that need the worker extend {@link AbstractWorkerTest} instead.
+ *
+ * <p>Postgres, Redis and Kafka are shared between test classes, so a test must not assume that they start empty.
  */
-@SpringBootTest(properties = "dropzone.jwt.secret=a-secret-that-only-the-tests-use-0123456789")
+@SpringBootTest(properties = {
+        "dropzone.jwt.secret=a-secret-that-only-the-tests-use-0123456789",
+        // No consumers or jobs here, or they would interfere with tests that check a single step.
+        "dropzone.role=api"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class AbstractIntegrationTest {
@@ -32,8 +38,11 @@ public abstract class AbstractIntegrationTest {
     @ServiceConnection(name = "redis")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
+    @ServiceConnection
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
+
     static {
-        Startables.deepStart(POSTGRES, REDIS).join();
+        Startables.deepStart(POSTGRES, REDIS, KAFKA).join();
     }
 
     @Autowired

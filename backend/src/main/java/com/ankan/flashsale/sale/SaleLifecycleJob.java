@@ -1,5 +1,6 @@
 package com.ankan.flashsale.sale;
 
+import com.ankan.flashsale.common.role.WorkerOnly;
 import com.ankan.flashsale.inventory.StockService;
 import java.time.Clock;
 import java.time.Instant;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * that are already sold back on sale, so purchases are refused instead.
  */
 @Component
+@WorkerOnly
 public class SaleLifecycleJob {
 
     private static final Logger log = LoggerFactory.getLogger(SaleLifecycleJob.class);

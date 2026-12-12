@@ -70,6 +70,11 @@ public class Order {
         this.updatedAt = createdAt;
     }
 
+    /** Only for a new order that stands for a failed reservation. */
+    void cancel() {
+        this.status = OrderStatus.CANCELLED;
+    }
+
     public UUID getId() {
         return id;
     }

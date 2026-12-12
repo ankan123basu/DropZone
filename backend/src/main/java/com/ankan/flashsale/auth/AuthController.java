@@ -1,5 +1,6 @@
 package com.ankan.flashsale.auth;
 
+import com.ankan.flashsale.common.role.ApiOnly;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ApiOnly
 @RequestMapping("/api/auth")
 @SecurityRequirements // Empty: Swagger UI shows these endpoints without a lock
 public class AuthController {

@@ -1,5 +1,6 @@
 package com.ankan.flashsale.sale;
 
+import com.ankan.flashsale.common.role.ApiOnly;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ApiOnly
 @SecurityRequirements // Public
 @RequestMapping("/api/sales")
 public class SaleController {

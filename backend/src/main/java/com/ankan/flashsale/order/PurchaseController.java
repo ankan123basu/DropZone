@@ -2,6 +2,7 @@ package com.ankan.flashsale.order;
 
 import com.ankan.flashsale.auth.AuthenticatedUser;
 import com.ankan.flashsale.auth.CurrentUser;
+import com.ankan.flashsale.common.role.ApiOnly;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ApiOnly
 @RequestMapping("/api/sales/{saleId}/purchase")
 public class PurchaseController {
 

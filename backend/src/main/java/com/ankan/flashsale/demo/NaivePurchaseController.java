@@ -1,5 +1,6 @@
 package com.ankan.flashsale.demo;
 
+import com.ankan.flashsale.common.role.ApiOnly;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Exists only in the {@code naive} profile. See {@link NaivePurchaseService} for why it is broken. */
 @RestController
+@ApiOnly
 @RequestMapping("/api/naive/sales/{saleId}")
 @Profile("naive")
 public class NaivePurchaseController {

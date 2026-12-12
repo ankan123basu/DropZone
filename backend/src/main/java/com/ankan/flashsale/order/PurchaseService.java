@@ -6,7 +6,6 @@ import com.ankan.flashsale.inventory.ReleaseResult;
 import com.ankan.flashsale.inventory.Reservation;
 import com.ankan.flashsale.inventory.ReservationResult;
 import com.ankan.flashsale.inventory.StockService;
-import java.time.Clock;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,12 +22,10 @@ public class PurchaseService {
 
     private final StockService stockService;
     private final ReservationEventPublisher publisher;
-    private final Clock clock;
 
-    public PurchaseService(StockService stockService, ReservationEventPublisher publisher, Clock clock) {
+    public PurchaseService(StockService stockService, ReservationEventPublisher publisher) {
         this.stockService = stockService;
         this.publisher = publisher;
-        this.clock = clock;
     }
 
     public PurchaseResponse purchase(UUID saleId, UUID userId, UUID idempotencyKey) {
@@ -87,7 +84,7 @@ public class PurchaseService {
     }
 
     private void publish(Reservation reservation) {
-        publisher.publish(new ReservationCreated(reservation, 1, clock.instant()));
+        publisher.publish(new ReservationCreated(reservation, 1));
     }
 
     private static ApiException purchaseUnavailable() {
