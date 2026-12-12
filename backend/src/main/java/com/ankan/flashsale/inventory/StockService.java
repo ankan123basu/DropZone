@@ -1,6 +1,7 @@
 package com.ankan.flashsale.inventory;
 
 import com.ankan.flashsale.inventory.ReservationResult.Outcome;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -10,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.connection.RedisZSetCommands.ZAddArgs;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
@@ -135,6 +138,18 @@ public class StockService {
     public long inFlight(UUID saleId) {
         Long count = redis.opsForZSet().zCard(new SaleKeys(saleId).inFlight());
         return count == null ? 0 : count;
+    }
+
+    /**
+     * Restarts the waiting time of an unclaimed reservation, so that the recovery job does not publish it again on
+     * every run while its event waits in a long Kafka backlog.
+     */
+    public void postponeRecovery(Reservation reservation, Instant now) {
+        byte[] key = new SaleKeys(reservation.saleId()).inFlight().getBytes(StandardCharsets.UTF_8);
+        byte[] entry = reservation.inFlightEntry().getBytes(StandardCharsets.UTF_8);
+        // Only if it exists: the worker may have claimed it in the meantime, and adding it back would undo that.
+        redis.execute((RedisCallback<Boolean>) connection ->
+                connection.zSetCommands().zAdd(key, now.toEpochMilli(), entry, ZAddArgs.ifExists()));
     }
 
     private static String millis(Instant instant) {

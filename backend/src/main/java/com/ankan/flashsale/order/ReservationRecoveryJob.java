@@ -60,6 +60,7 @@ public class ReservationRecoveryJob {
                     saleId, now.minus(unclaimedAfter), MAX_PER_SALE)) {
                 try {
                     publisher.publish(new ReservationCreated(reservation, 1));
+                    stockService.postponeRecovery(reservation, now);
                     log.warn("Recovered reservation {}", reservation.id());
                 } catch (RuntimeException ex) {
                     log.error("Could not recover reservation {}, trying again later", reservation.id(), ex);

@@ -123,7 +123,7 @@ dropzone:
   purchase:
     idempotency-ttl: ${IDEMPOTENCY_TTL:PT24H}
     # Reservations that no worker has claimed after this time are published again
-    recover-after: ${RESERVATION_RECOVER_AFTER:PT30S}
+    recover-after: ${RESERVATION_RECOVER_AFTER:PT1M}
     recovery-interval: ${RESERVATION_RECOVERY_INTERVAL:PT15S}
   outbox:
     # The longest an order event waits before it is sent to Kafka

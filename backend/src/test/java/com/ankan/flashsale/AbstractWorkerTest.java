@@ -21,10 +21,11 @@ import org.springframework.test.context.TestPropertySource;
  * <p>Do not use {@code @MockitoBean} in subclasses. It would start a second application in the same consumer group,
  * and Kafka would hand some of the messages to that one.
  *
- * <p>The relay and the recovery job run only when a test calls them, so that tests can look at the state in between.
+ * <p>The scheduled jobs run only when a test calls them, so that tests can look at the state in between.
  */
 @TestPropertySource(properties = {
         "dropzone.role=all",
+        "dropzone.sale.lifecycle-interval=PT1H",
         "dropzone.outbox.relay-interval=PT1H",
         "dropzone.purchase.recovery-interval=PT1H"})
 public abstract class AbstractWorkerTest extends AbstractIntegrationTest {

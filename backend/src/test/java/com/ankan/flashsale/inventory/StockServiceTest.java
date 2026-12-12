@@ -164,6 +164,20 @@ class StockServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void postponingRecoveryHidesAReservationButNeverRevivesAClaimedOne() {
+        openSale(5, 5);
+        Reservation waiting = reserveFor(user);
+        Reservation claimed = reserveFor(user);
+        stockService.claim(claimed);
+
+        stockService.postponeRecovery(waiting, now.plusSeconds(600));
+        stockService.postponeRecovery(claimed, now.plusSeconds(600));
+
+        assertThat(stockService.unclaimedSince(saleId, now.plusSeconds(60), 10)).isEmpty();
+        assertThat(stockService.unclaimedSince(saleId, now.plusSeconds(900), 10)).containsExactly(waiting);
+    }
+
+    @Test
     void afterAReleaseTheSameUserAndKeyCanBuyAgain() {
         openSale(1, 1);
         UUID key = UUID.randomUUID();

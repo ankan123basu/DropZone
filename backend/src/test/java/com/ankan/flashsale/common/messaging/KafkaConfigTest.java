@@ -19,8 +19,13 @@ class KafkaConfigTest {
     }
 
     @Test
-    void aBadMessageIsTriedThreeTimes() {
-        assertThat(retries(new DataIntegrityViolationException("unknown user"), 1_000)).isEqualTo(2);
+    void anUnexpectedErrorIsTriedThreeTimes() {
+        assertThat(retries(new IllegalStateException("unexpected"), 1_000)).isEqualTo(2);
+    }
+
+    @Test
+    void aRowThatPostgresRejectsIsNotRetried() {
+        assertThat(retries(new DataIntegrityViolationException("unknown user"), 1_000)).isZero();
     }
 
     @Test

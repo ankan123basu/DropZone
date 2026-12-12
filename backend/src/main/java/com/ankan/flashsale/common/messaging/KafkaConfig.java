@@ -12,6 +12,7 @@ import org.slf4j.MDC;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
@@ -62,8 +63,9 @@ public class KafkaConfig {
 
     static BackOff backOffFor(Exception ex) {
         for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-            if (cause instanceof JacksonException) {
-                // Broken JSON will not fix itself.
+            if (cause instanceof JacksonException || cause instanceof DataIntegrityViolationException) {
+                // Broken JSON or an unknown user will not fix itself, and every retry delays the good messages behind
+                // this one. For a duplicate order, the dead-letter consumer sees that the order exists.
                 return new FixedBackOff(0, 0);
             }
             if (cause instanceof TransientDataAccessException
