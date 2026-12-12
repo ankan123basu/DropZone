@@ -1,0 +1,9 @@
+# LF everywhere, including on Windows: CRLF breaks shell scripts and Lua files inside Linux containers.
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.jar  binary
