@@ -87,7 +87,8 @@ class SaleApiTest extends AbstractIntegrationTest {
     }
 
     private MvcTestResult create(UUID productId, int stock, Instant startsAt, Instant endsAt) {
-        return mvc.post().uri("/api/admin/sales").contentType(MediaType.APPLICATION_JSON).content("""
+        return mvc.post().uri("/api/admin/sales").header("Authorization", adminToken())
+                .contentType(MediaType.APPLICATION_JSON).content("""
                 {"productId": "%s", "totalStock": %d, "perUserLimit": 1, "startsAt": "%s", "endsAt": "%s"}"""
                 .formatted(productId, stock, startsAt, endsAt)).exchange();
     }

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.ankan.flashsale.AbstractIntegrationTest;
+import com.ankan.flashsale.auth.Role;
 import com.ankan.flashsale.common.error.ApiException;
 import com.ankan.flashsale.inventory.Reservation;
 import com.ankan.flashsale.inventory.StockService;
@@ -108,7 +109,7 @@ class PurchaseApiTest extends AbstractIntegrationTest {
 
         assertProblem(post(user, "not-a-uuid"), 400, "BAD_REQUEST");
         assertThat(mvc.post().uri("/api/sales/{id}/purchase", saleId)
-                .header(PurchaseController.USER_HEADER, user)).hasStatus(400);
+                .header("Authorization", bearer(user, Role.USER))).hasStatus(400);
         assertThat(stockService.remaining(saleId)).hasValue(1);
     }
 
@@ -196,7 +197,7 @@ class PurchaseApiTest extends AbstractIntegrationTest {
 
     private MvcTestResult post(UUID userId, String key) {
         return mvc.post().uri("/api/sales/{id}/purchase", saleId)
-                .header(PurchaseController.USER_HEADER, userId)
+                .header("Authorization", bearer(userId, Role.USER))
                 .header(PurchaseController.IDEMPOTENCY_HEADER, key)
                 .exchange();
     }

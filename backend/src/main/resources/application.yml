@@ -64,6 +64,13 @@ springdoc:
     enabled: true
 
 dropzone:
+  jwt:
+    # No default: startup fails without a secret instead of signing tokens with a known one.
+    secret: ${JWT_SECRET}
+    ttl: ${JWT_TTL:PT2H}
+  cors:
+    # Comma-separated
+    allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   sale:
     # How long before the start a sale's stock is loaded into Redis
     warm-up-lead: ${SALE_WARM_UP_LEAD:PT1M}

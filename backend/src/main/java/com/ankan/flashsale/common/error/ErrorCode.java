@@ -11,6 +11,10 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
     BAD_REQUEST(HttpStatus.BAD_REQUEST),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
+    FORBIDDEN(HttpStatus.FORBIDDEN),
+    EMAIL_TAKEN(HttpStatus.CONFLICT),
     NOT_FOUND(HttpStatus.NOT_FOUND),
     SALE_NOT_ACTIVE(HttpStatus.CONFLICT),
     SOLD_OUT(HttpStatus.CONFLICT),

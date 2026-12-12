@@ -53,6 +53,7 @@ class ProductApiTest extends AbstractIntegrationTest {
     }
 
     private MvcTestResult create(String json) {
-        return mvc.post().uri("/api/admin/products").contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        return mvc.post().uri("/api/admin/products").header("Authorization", adminToken())
+                .contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 }

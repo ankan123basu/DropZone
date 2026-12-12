@@ -40,7 +40,7 @@ class FlashSaleApplicationTest extends AbstractIntegrationTest {
 
     @Test
     void unknownPathsReturnProblemDetails() {
-        assertThat(mvc.get().uri("/api/nope"))
+        assertThat(mvc.get().uri("/api/nope").header("Authorization", adminToken()))
                 .hasStatus(404)
                 .bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
     }

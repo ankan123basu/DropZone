@@ -1,5 +1,9 @@
 package com.ankan.flashsale;
 
+import com.ankan.flashsale.auth.Role;
+import com.ankan.flashsale.auth.TokenService;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -17,7 +21,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *
  * <p>Postgres and Redis are shared between test classes, so a test must not assume that they start empty.
  */
-@SpringBootTest
+@SpringBootTest(properties = "dropzone.jwt.secret=a-secret-that-only-the-tests-use-0123456789")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class AbstractIntegrationTest {
@@ -30,5 +34,17 @@ public abstract class AbstractIntegrationTest {
 
     static {
         Startables.deepStart(POSTGRES, REDIS).join();
+    }
+
+    @Autowired
+    private TokenService tokenService;
+
+    /** A real signed token, so tests go through the same checks as production requests. */
+    protected String bearer(UUID userId, Role role) {
+        return "Bearer " + tokenService.issue(userId, role).accessToken();
+    }
+
+    protected String adminToken() {
+        return bearer(UUID.randomUUID(), Role.ADMIN);
     }
 }
