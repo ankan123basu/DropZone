@@ -1,0 +1,5 @@
+# Added to dev for k6 runs: --spring.profiles.active=dev,loadtest
+# k6 sends every request from one machine. Trusting X-Forwarded-For lets each simulated buyer have an IP of its own,
+# as real buyers do, so the rate limits stay switched on during a test.
+server:
+  forward-headers-strategy: native

@@ -11,3 +11,12 @@ server:
 logging:
   level:
     com.ankan.flashsale: DEBUG
+
+dropzone:
+  dev-data:
+    admin:
+      email: ${DEV_ADMIN_EMAIL:admin@dropzone.local}
+      password: ${DEV_ADMIN_PASSWORD}
+    user:
+      email: ${DEV_USER_EMAIL:user@dropzone.local}
+      password: ${DEV_USER_PASSWORD}

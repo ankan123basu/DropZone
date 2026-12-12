@@ -1,10 +1,10 @@
 // Shows that the naive check-then-insert endpoint oversells under concurrency.
 // The app must run with the profiles "dev,naive". See docs/LOAD_TEST_REPORT.md for the commands.
 import http from 'k6/http';
-import { check, fail } from 'k6';
+import { check } from 'k6';
 import { Counter, Gauge } from 'k6/metrics';
+import { BASE_URL, createLiveSale } from './lib/api.js';
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:8081';
 const STOCK = Number(__ENV.STOCK || 100);
 const BUYERS = Number(__ENV.BUYERS || 500);
 
@@ -25,24 +25,8 @@ export const options = {
   summaryTrendStats: ['avg', 'min', 'med', 'p(95)', 'p(99)', 'max'],
 };
 
-function createOrFail(path, body) {
-  const res = http.post(`${BASE_URL}${path}`, JSON.stringify(body), {
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (res.status !== 201) fail(`POST ${path} returned ${res.status}: ${res.body}`);
-  return res.json('id');
-}
-
 export function setup() {
-  const productId = createOrFail('/api/admin/products', { name: 'Load test sneaker', pricePaise: 1299900 });
-  const saleId = createOrFail('/api/admin/sales', {
-    productId,
-    totalStock: STOCK,
-    perUserLimit: 1,
-    startsAt: new Date(Date.now() - 60000).toISOString(),
-    endsAt: new Date(Date.now() + 3600000).toISOString(),
-  });
-  return { saleId };
+  return { saleId: createLiveSale(STOCK) };
 }
 
 export default function ({ saleId }) {
