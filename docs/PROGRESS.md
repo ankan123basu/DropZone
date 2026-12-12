@@ -20,7 +20,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] Testcontainers base class. Postgres now; Redis joins in Phase 2 and Kafka in Phase 4
 - [x] Naive purchase endpoint (`naive` profile only). Plain check-then-insert, no artificial delay
 - [x] k6 `naive-oversell.js`. Three runs sold 184, 157 and 139 pairs from a stock of 100
-- [ ] GitHub Actions `ci.yml`
+- [ ] GitHub Actions `ci.yml`. Written, and the same build passes on JDK 21 in a Linux container; needs a GitHub repo to run
 
 *Done when:* `docker compose up` and the app run, CI is green, and k6 proves overselling.
 
