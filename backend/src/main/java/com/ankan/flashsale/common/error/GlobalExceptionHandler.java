@@ -6,6 +6,8 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -32,6 +34,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApiException(ApiException ex) {
         return problem(ex.code(), ex.getMessage());
+    }
+
+    /** Redis or Postgres is unreachable or too slow. */
+    @ExceptionHandler({DataAccessResourceFailureException.class, QueryTimeoutException.class})
+    ProblemDetail handleUnavailable(Exception ex) {
+        log.error("A backing service is unavailable", ex);
+        return problem(ErrorCode.SERVICE_UNAVAILABLE, "The service is temporarily unavailable. Please try again.");
     }
 
     @ExceptionHandler(Exception.class)
