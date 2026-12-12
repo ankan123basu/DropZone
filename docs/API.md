@@ -14,7 +14,7 @@ All paths are under `/api`, except the operations endpoints. Errors use RFC 7807
 | GET | `/sales/{id}/stream` | Public | Live stock (SSE) | Planned |
 | POST | `/sales/{id}/queue` | User | Join the waiting room | Planned |
 | GET | `/sales/{id}/queue/status` | User | Position or admission token | Planned |
-| POST | `/sales/{id}/purchase` | User | Reserve a unit; needs `Idempotency-Key` | Planned |
+| POST | `/sales/{id}/purchase` | User | Reserve a unit; needs `Idempotency-Key` | Done |
 | GET | `/orders/me` | User | My orders | Planned |
 | GET | `/orders/{id}` | User | Order details | Planned |
 | POST | `/orders/{id}/pay` | User | Mock payment; needs `Idempotency-Key` | Planned |

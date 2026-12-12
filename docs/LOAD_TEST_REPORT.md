@@ -33,6 +33,39 @@ In a second terminal, from the repo root:
 docker run --rm -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://host.docker.internal:8081 grafana/k6:2.4.0 run /load-tests/scripts/naive-oversell.js
 ```
 
-## 2. DropZone under spike load
+## 2. The real endpoint, same rush
+
+**12 Dec 2026.** The same 500 buyers, pressing Buy twice each for 100 pairs, against the Redis Lua endpoint.
+Accepted counts come from k6 and match the stock and reservations left in Redis after each run.
+
+| Run | Stock | Accepted | Rejected | Oversold | Errors | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|---|
+| 1 (cold start) | 100 | 100 | 900 | **0** | 0 | 2,114 ms | 3,255 ms | 3,441 ms |
+| 2 | 100 | 100 | 900 | **0** | 0 | 246 ms | 523 ms | 582 ms |
+| 3 | 100 | 100 | 900 | **0** | 0 | 761 ms | 2,036 ms | 2,757 ms |
+
+Conditions are the same as above, except that the app ran from its packaged jar.
+
+**These latencies are not a speed comparison with the naive endpoint.** Everything shares one busy laptop, the runs vary
+widely, and 1,000 requests are too few. This test is about correctness. Phase 7 measures speed with resource limits,
+several API instances and sustained load.
+
+### What the first attempt uncovered
+
+The first run of this test failed: 52% of requests errored, and clients saw 9 successes while Redis held 100
+reservations. It did not oversell, but 91 units were held for buyers who had been told "try again".
+
+- The app had started seconds earlier and the CPU was saturated, so Redis replies exceeded a 1 s timeout. Tomcat's
+  default queue of 100 also refused connections. The timeout is now 3 s and the queue 1,000.
+- A retry would have returned "accepted" without ever sending the event. Retries now send it again while no order
+  exists. See [ADR 0003](adr/0003-idempotency-and-lost-replies.md).
+
+**Reproduce it:** start the app as above, then from the repo root:
+
+```powershell
+docker run --rm -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://host.docker.internal:8081 grafana/k6:2.4.0 run /load-tests/scripts/spike-purchase.js
+```
+
+## 3. DropZone under sustained spike load
 
 Phase 7.

@@ -1,8 +1,10 @@
 # DropZone
 
+[![CI](https://github.com/ankan123basu/DropZone/actions/workflows/ci.yml/badge.svg)](https://github.com/ankan123basu/DropZone/actions/workflows/ci.yml)
+
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
-> **Status: in development.** The repository structure is in place and features are being built phase by phase.
+> **Status: in development.** Atomic reservations work. Login, Kafka order processing and the frontend are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
@@ -61,9 +63,14 @@ Run the tests with `.\mvnw.cmd verify` from `backend/`. They start their own con
 
 ## The problem, measured
 
-An ordinary "count the orders, then insert" endpoint, with 500 simultaneous buyers and 100 pairs in stock,
-sold **139 to 184 pairs** across three runs. Every extra buyer was told the purchase succeeded.
-See the [load test report](docs/LOAD_TEST_REPORT.md).
+500 buyers press Buy at the same moment, twice each, for 100 pairs. Three runs per endpoint:
+
+| Endpoint | Pairs sold | Oversold |
+|---|---|---|
+| Naive: count the orders, then insert | 139 to 184 | **39 to 84** |
+| DropZone: one atomic Redis Lua script | exactly 100 | **0** |
+
+With the naive endpoint, every extra buyer was told the purchase succeeded. Conditions and latencies are in the [load test report](docs/LOAD_TEST_REPORT.md).
 
 ## Project structure
 

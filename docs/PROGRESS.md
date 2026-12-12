@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 1, Foundation · **Deadline:** 24 Dec 2026
+**Current phase:** 2 complete; 3, Auth and rate limiting, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -20,18 +20,18 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] Testcontainers base class. Postgres now; Redis joins in Phase 2 and Kafka in Phase 4
 - [x] Naive purchase endpoint (`naive` profile only). Plain check-then-insert, no artificial delay
 - [x] k6 `naive-oversell.js`. Three runs sold 184, 157 and 139 pairs from a stock of 100
-- [ ] GitHub Actions `ci.yml`. Written, and the same build passes on JDK 21 in a Linux container; needs a GitHub repo to run
+- [x] GitHub Actions `ci.yml`. Runs on every push to [ankan123basu/DropZone](https://github.com/ankan123basu/DropZone/actions)
 
 *Done when:* `docker compose up` and the app run, CI is green, and k6 proves overselling.
 
 ## Phase 2: Atomic inventory (Sun 13 Dec)
 
-- [ ] Sale warm-up to Redis
-- [ ] `reserve_stock.lua` and `release_stock.lua`
-- [ ] Idempotency
-- [ ] Per-user limit
-- [ ] Purchase endpoint, with the Kafka publisher stubbed behind an interface
-- [ ] Concurrency, idempotency and limit tests
+- [x] Sale warm-up to Redis. Loaded once, one minute before the start ([ADR 0004](adr/0004-sale-window-and-warm-up.md))
+- [x] `reserve_stock.lua` and `release_stock.lua` ([ADR 0002](adr/0002-atomic-reservation-in-redis-lua.md))
+- [x] Idempotency. Keys belong to a user, and retries resend events that may be lost ([ADR 0003](adr/0003-idempotency-and-lost-replies.md))
+- [x] Per-user limit
+- [x] Purchase endpoint, with the Kafka publisher stubbed behind an interface. Buyer ID comes from a dev-only header until Phase 3
+- [x] Concurrency, idempotency and limit tests. 1,000 parallel buyers, 100 units, exactly 100 reservations
 
 *Done when:* the concurrency test passes and k6 shows zero oversells.
 
@@ -49,6 +49,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - [ ] Topic config
 - [ ] Idempotent producer with compensation
 - [ ] Worker role
+- [ ] Recovery job: republish reservations that stay in flight too long
 - [ ] Order consumer: idempotent, retries, DLT
 - [ ] Outbox table and relay
 - [ ] Kafka and outbox tests
@@ -108,19 +109,22 @@ Update this file after every feature: tick the box and add one line on what was 
 
 - Dev seed data (admin, demo user, demo sale): Phase 3, because it needs BCrypt from the auth work.
 - Admin endpoints are open until Phase 3. The dev profile listens on 127.0.0.1 only.
-- JaCoCo 70% check: Phase 2 onwards, as `inventory`, `order`, `outbox` and `payment` gain code.
+- `PurchaseController` trusts `X-Demo-User-Id` and is disabled in the prod profile. Phase 3 replaces the header with the
+  logged-in user.
+
+## Differences from CLAUDE.md
+
+- Redis: a `sale:{id}:config` hash with the sale window and limit replaces `sale:{id}:status` (ADR 0004).
+- Redis: idempotency keys are `sale:{id}:idem:{userId}:{key}` instead of `idem:{key}` (ADR 0003).
+- Redis: `sale:{id}:released` instead of `released:{saleId}`, plus a new `sale:{id}:inflight`, so that all keys of a sale
+  share one cluster slot (ADR 0002).
 
 ## Open design questions
 
 Gaps in the spec to settle before the phase that needs them.
 
-1. **Idempotency key scope (Phase 2).** `idem:{key}` is not tied to a user or sale, so one user sending another
-   user's key would receive that user's reservation. Proposal: `idem:{saleId}:{userId}:{key}`.
-2. **Compensation and the idempotency key (Phases 2 and 4).** If the Kafka publish fails and the stock is released
-   but the idempotency key stays, the client's retry receives a reservation that no longer exists.
-   Proposal: the compensating release also deletes that key.
-3. **Ambiguous publish timeouts (Phase 4).** A timed-out publish may still have reached Kafka. Releasing the stock
+1. **Ambiguous publish timeouts (Phase 4).** A timed-out publish may still have reached Kafka. Releasing the stock
    then allows an order for a unit that has been resold, which is an oversell. The worker needs a way to
    reject events for released reservations.
-4. **In-flight reservations (Phases 2 and 8).** Reconciliation needs `in_flight_reservations`, but no Redis key
-   tracks them. Proposal: the reserve script also records each reservation in a per-sale sorted set.
+2. **Dead-lettered reservations (Phase 4).** A `ReservationCreated` event that ends in the dead-letter topic leaves its
+   unit reserved with no order. Decide whether the dead-letter handler releases it.
