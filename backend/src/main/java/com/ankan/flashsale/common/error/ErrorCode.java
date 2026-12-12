@@ -1,0 +1,28 @@
+package com.ankan.flashsale.common.error;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * Stable codes returned in the {@code code} field of every error response.
+ *
+ * <p>Clients branch on these names, so renaming one is a breaking API change. The human-readable
+ * {@code detail} text can change freely.
+ */
+public enum ErrorCode {
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
+    BAD_REQUEST(HttpStatus.BAD_REQUEST),
+    NOT_FOUND(HttpStatus.NOT_FOUND),
+    SALE_NOT_ACTIVE(HttpStatus.CONFLICT),
+    SOLD_OUT(HttpStatus.CONFLICT),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
+
+    private final HttpStatus status;
+
+    ErrorCode(HttpStatus status) {
+        this.status = status;
+    }
+
+    public HttpStatus status() {
+        return status;
+    }
+}

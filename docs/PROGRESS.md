@@ -14,9 +14,9 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] Spring Boot skeleton with profiles. Spring Boot 4.2.0, dev and prod profiles, health probes, JaCoCo report
 - [x] Flyway V1 schema. All six tables from the data model, with constraints and indexes
 - [ ] Product and sale entities, admin create endpoints
-- [ ] Global error handling (Problem Details)
-- [ ] Correlation ID filter
-- [ ] Swagger UI
+- [x] Global error handling (Problem Details). Stable `code` and `requestId` on every error
+- [x] Correlation ID filter. `X-Request-Id` in logs and responses; unsafe client values are replaced
+- [x] Swagger UI at `/swagger-ui.html`
 - [x] Testcontainers base class. Postgres now; Redis joins in Phase 2 and Kafka in Phase 4
 - [ ] Naive purchase endpoint (`naive` profile only)
 - [ ] k6 `naive-oversell.js`

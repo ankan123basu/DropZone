@@ -30,4 +30,18 @@ class FlashSaleApplicationTest extends AbstractIntegrationTest {
                 .hasStatusOk()
                 .bodyJson().extractingPath("$.status").isEqualTo("UP");
     }
+
+    @Test
+    void publishesTheApiDocs() {
+        assertThat(mvc.get().uri("/v3/api-docs"))
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.info.title").isEqualTo("DropZone API");
+    }
+
+    @Test
+    void unknownPathsReturnProblemDetails() {
+        assertThat(mvc.get().uri("/api/nope"))
+                .hasStatus(404)
+                .bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    }
 }
