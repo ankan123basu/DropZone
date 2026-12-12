@@ -18,6 +18,16 @@ spring:
     open-in-view: false
     properties:
       hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Short, because waiting on a stuck Redis would tie up every request thread. Not too short, because a timed-out
+      # reservation may still have been made: each timeout costs the client a retry.
+      connect-timeout: 1s
+      timeout: 3s
+      repositories:
+        enabled: false
   jackson:
     deserialization:
       # Reject 1999.5 for a whole-number field. The default silently truncates it, which is wrong for money.
@@ -28,6 +38,9 @@ spring:
 server:
   port: ${SERVER_PORT:8081}
   shutdown: graceful
+  tomcat:
+    # Connections that may wait while all threads are busy. The default of 100 refuses buyers in a sudden rush.
+    accept-count: 1000
 
 management:
   endpoints:
@@ -49,3 +62,14 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+dropzone:
+  sale:
+    # How long before the start a sale's stock is loaded into Redis
+    warm-up-lead: ${SALE_WARM_UP_LEAD:PT1M}
+    # How often sales are checked for warm-up, opening and closing
+    lifecycle-interval: ${SALE_LIFECYCLE_INTERVAL:PT1S}
+    # How long a sale's Redis keys outlive it, so late payments and expiries can still settle
+    redis-retention: ${SALE_REDIS_RETENTION:PT24H}
+  purchase:
+    idempotency-ttl: ${IDEMPOTENCY_TTL:PT24H}
