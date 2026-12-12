@@ -13,7 +13,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] `infra/docker-compose.yml`: Postgres, Redis, Kafka (KRaft), Kafka UI. Health-checked, bound to 127.0.0.1
 - [x] Spring Boot skeleton with profiles. Spring Boot 4.2.0, dev and prod profiles, health probes, JaCoCo report
 - [x] Flyway V1 schema. All six tables from the data model, with constraints and indexes
-- [ ] Product and sale entities, admin create endpoints
+- [x] Product and sale entities, admin create endpoints. Also the public `GET /sales` and `GET /sales/{id}`, which no phase listed
 - [x] Global error handling (Problem Details). Stable `code` and `requestId` on every error
 - [x] Correlation ID filter. `X-Request-Id` in logs and responses; unsafe client values are replaced
 - [x] Swagger UI at `/swagger-ui.html`

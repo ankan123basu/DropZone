@@ -18,6 +18,10 @@ spring:
     open-in-view: false
     properties:
       hibernate.jdbc.time_zone: UTC
+  jackson:
+    deserialization:
+      # Reject 1999.5 for a whole-number field. The default silently truncates it, which is wrong for money.
+      accept-float-as-int: false
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

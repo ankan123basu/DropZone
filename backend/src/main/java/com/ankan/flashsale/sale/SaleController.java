@@ -1,0 +1,29 @@
+package com.ankan.flashsale.sale;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/sales")
+public class SaleController {
+
+    private final SaleService saleService;
+
+    public SaleController(SaleService saleService) {
+        this.saleService = saleService;
+    }
+
+    @GetMapping
+    public List<SaleResponse> liveAndUpcoming() {
+        return saleService.findLiveAndUpcoming();
+    }
+
+    @GetMapping("/{id}")
+    public SaleResponse get(@PathVariable UUID id) {
+        return saleService.get(id);
+    }
+}
