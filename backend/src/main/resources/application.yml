@@ -51,6 +51,9 @@ spring:
       enable-auto-commit: false
       # A new consumer group starts with the oldest events instead of skipping them.
       auto-offset-reset: earliest
+      properties:
+        # How soon a crashed worker's messages go to another one. The default of 45 seconds is long for a waiting buyer.
+        session.timeout.ms: 15000
     listener:
       ack-mode: record
       observation-enabled: true
