@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  # docker-compose.app.yml: Docker's DNS returns one address per container, so new instances are found by themselves.
+  - job_name: api
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - { names: [api], type: A, port: 8080, refresh_interval: 5s }
+
+  - job_name: worker
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - { names: [worker], type: A, port: 8080, refresh_interval: 5s }
+
+  # An app started on the host with "spring-boot:run". Shown as down when there is none.
+  - job_name: host
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
