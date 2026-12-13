@@ -1,9 +1,11 @@
 package com.ankan.flashsale.sale;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +19,12 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
 
     @Query("SELECT s FROM Sale s JOIN FETCH s.product WHERE s.id = :id")
     Optional<Sale> findWithProductById(UUID id);
+
+    @Query("SELECT s FROM Sale s JOIN FETCH s.product WHERE s.id IN :ids")
+    List<Sale> findAllWithProductByIdIn(Collection<UUID> ids);
+
+    @Query("SELECT s FROM Sale s JOIN FETCH s.product WHERE s.endsAt > :cutoff ORDER BY s.createdAt DESC, s.id DESC")
+    List<Sale> findNewestEndingAfter(Instant cutoff, Limit limit);
 
     List<Sale> findByStatusAndStartsAtLessThanEqual(SaleStatus status, Instant startsAt);
 

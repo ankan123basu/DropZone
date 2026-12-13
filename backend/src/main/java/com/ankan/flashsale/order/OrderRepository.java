@@ -2,6 +2,7 @@ package com.ankan.flashsale.order;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,14 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface OrderRepository extends JpaRepository<Order, UUID> {
+
+    record StatusCount(UUID saleId, OrderStatus status, long count) {
+    }
+
+    @Query("""
+            SELECT new com.ankan.flashsale.order.OrderRepository$StatusCount(o.saleId, o.status, COUNT(o))
+            FROM Order o WHERE o.saleId IN :saleIds GROUP BY o.saleId, o.status""")
+    List<StatusCount> countByStatus(Collection<UUID> saleIds);
 
     long countBySaleId(UUID saleId);
 

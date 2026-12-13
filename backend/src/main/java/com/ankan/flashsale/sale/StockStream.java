@@ -112,7 +112,7 @@ public class StockStream {
 
     private StockUpdate currentState(SaleResponse sale, Instant now) {
         SaleStatus status = now.isBefore(sale.startsAt()) ? SaleStatus.SCHEDULED
-                : now.isBefore(sale.endsAt()) ? SaleStatus.LIVE : SaleStatus.ENDED;
+                : now.isBefore(stockService.endsAt(sale.id()).orElse(sale.endsAt())) ? SaleStatus.LIVE : SaleStatus.ENDED;
         OptionalInt stock = stockService.remaining(sale.id());
         if (stock.isPresent()) {
             return new StockUpdate(stock.getAsInt(), status);

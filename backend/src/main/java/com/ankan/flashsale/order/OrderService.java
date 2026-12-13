@@ -8,8 +8,10 @@ import com.ankan.flashsale.sale.Sale;
 import com.ankan.flashsale.sale.SaleRepository;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,19 +81,26 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> findRecent(UUID userId) {
-        return orders.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream().map(this::toResponse).toList();
+        return toResponses(orders.findTop50ByUserIdOrderByCreatedAtDesc(userId));
     }
 
     @Transactional(readOnly = true)
     public OrderResponse get(UUID orderId, UUID userId) {
         // Another user's order gives the same 404 as a missing one, so the reply does not reveal that it exists.
         return orders.findByIdAndUserId(orderId, userId)
-                .map(this::toResponse)
+                .map(order -> toResponses(List.of(order)).getFirst())
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Order not found."));
     }
 
-    private OrderResponse toResponse(Order order) {
-        return OrderResponse.from(order, properties.reservationTtl());
+    private List<OrderResponse> toResponses(List<Order> found) {
+        // One query for all product names instead of one per order
+        Map<UUID, String> productNames = sales
+                .findAllWithProductByIdIn(found.stream().map(Order::getSaleId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Sale::getId, sale -> sale.getProduct().getName()));
+        return found.stream()
+                .map(order -> OrderResponse.from(
+                        order, productNames.get(order.getSaleId()), properties.reservationTtl()))
+                .toList();
     }
 
     private Order newOrder(ReservationCreated event, Sale sale) {

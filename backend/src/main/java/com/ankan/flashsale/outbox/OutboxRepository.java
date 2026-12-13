@@ -19,5 +19,7 @@ public interface OutboxRepository extends JpaRepository<OutboxEvent, UUID> {
             FOR UPDATE SKIP LOCKED""")
     List<OutboxEvent> lockUnpublished(int limit);
 
+    long countByPublishedAtIsNull();
+
     List<OutboxEvent> findByAggregateId(UUID aggregateId);
 }

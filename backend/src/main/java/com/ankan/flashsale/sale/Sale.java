@@ -66,6 +66,14 @@ public class Sale {
         return !now.isBefore(startsAt) && now.isBefore(endsAt);
     }
 
+    /** Ends a sale that has started before its planned time. */
+    void endEarly(Instant now) {
+        if (now.isBefore(endsAt)) {
+            endsAt = now;
+        }
+        status = SaleStatus.ENDED;
+    }
+
     public UUID getId() {
         return id;
     }

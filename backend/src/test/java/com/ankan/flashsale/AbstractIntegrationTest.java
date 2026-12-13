@@ -43,7 +43,10 @@ public abstract class AbstractIntegrationTest {
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
     @ServiceConnection
-    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
+    static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2")
+            // Testcontainers copies Kafka's start script into the running container. Now and then the script is run
+            // before the copy is complete, and the container stops with exit code 126.
+            .withStartupAttempts(3);
 
     static {
         Startables.deepStart(POSTGRES, REDIS, KAFKA).join();

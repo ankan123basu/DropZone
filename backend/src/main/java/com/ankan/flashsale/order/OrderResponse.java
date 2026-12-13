@@ -9,17 +9,19 @@ public record OrderResponse(
         UUID id,
         UUID reservationId,
         UUID saleId,
+        String productName,
         int quantity,
         long amountPaise,
         OrderStatus status,
         Instant createdAt,
         Instant payBefore) {
 
-    static OrderResponse from(Order order, Duration reservationTtl) {
+    static OrderResponse from(Order order, String productName, Duration reservationTtl) {
         return new OrderResponse(
                 order.getId(),
                 order.getReservationId(),
                 order.getSaleId(),
+                productName,
                 order.getQuantity(),
                 order.getAmountPaise(),
                 order.getStatus(),

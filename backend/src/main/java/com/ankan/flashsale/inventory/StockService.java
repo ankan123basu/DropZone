@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -27,6 +28,9 @@ public class StockService {
     @SuppressWarnings("rawtypes")
     private static final RedisScript<List> RESERVE = script("reserve_stock.lua", List.class);
     private static final RedisScript<Long> CLAIM = script("claim_reservation.lua", Long.class);
+    private static final RedisScript<Long> END = script("end_sale.lua", Long.class);
+    @SuppressWarnings("rawtypes")
+    private static final RedisScript<List> COUNTERS = script("sale_counters.lua", List.class);
     private static final RedisScript<String> RELEASE = script("release_stock.lua", String.class);
 
     private final StringRedisTemplate redis;
@@ -155,6 +159,32 @@ public class StockService {
     public OptionalInt remaining(UUID saleId) {
         String stock = redis.opsForValue().get(new SaleKeys(saleId).stock());
         return stock == null ? OptionalInt.empty() : OptionalInt.of(Integer.parseInt(stock));
+    }
+
+    /** All live numbers of a sale, read at the same moment. */
+    public SaleCounters counters(UUID saleId) {
+        SaleKeys keys = new SaleKeys(saleId);
+        List<?> reply = redis.execute(
+                COUNTERS,
+                List.of(keys.stock(), keys.inFlight(), keys.released(), keys.queue(), keys.admitted()));
+        long stock = (Long) reply.get(0);
+        return new SaleCounters(
+                stock < 0 ? null : (int) stock,
+                (Long) reply.get(1),
+                (Long) reply.get(2),
+                (Long) reply.get(3),
+                (Long) reply.get(4));
+    }
+
+    /** Stops a sale before its planned end. Orders that already exist are not affected. */
+    public void end(UUID saleId) {
+        redis.execute(END, List.of(new SaleKeys(saleId).config()));
+    }
+
+    /** When the sale really ends, which is earlier than planned if it was stopped. Empty if it is not in Redis. */
+    public Optional<Instant> endsAt(UUID saleId) {
+        Object endsAt = redis.opsForHash().get(new SaleKeys(saleId).config(), "endsAt");
+        return Optional.ofNullable(endsAt).map(value -> Instant.ofEpochMilli(Long.parseLong((String) value)));
     }
 
     /** Number of reservations that order processing has not claimed yet. */
