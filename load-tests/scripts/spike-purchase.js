@@ -5,7 +5,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { BASE_URL, buyerIp, createLiveSale, registerBuyers } from './lib/api.js';
+import { BASE_URL, admitAll, buyerIp, createLiveSale, registerBuyers } from './lib/api.js';
 
 const STOCK = Number(__ENV.STOCK || 100);
 const BUYERS = Number(__ENV.BUYERS || 500);
@@ -38,6 +38,8 @@ export function setup() {
   // Buyers first: the sale should open only when everyone is ready.
   const tokens = registerBuyers(BUYERS);
   const saleId = createLiveSale(STOCK);
+  // This test is about the rush itself, so the waiting room must not spread it out. See waiting-room.js for that.
+  admitAll(saleId, tokens);
   // Failure tests use this pause to stop a component before the buyers arrive.
   sleep(Number(__ENV.PAUSE_SECONDS || 0));
   return { tokens, saleId };

@@ -23,6 +23,9 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
     @Query("SELECT s.id FROM Sale s WHERE s.status <> SCHEDULED AND s.endsAt > :cutoff")
     List<UUID> findStartedIdsEndingAfter(Instant cutoff);
 
+    @Query("SELECT s.id FROM Sale s WHERE s.status = LIVE")
+    List<UUID> findLiveIds();
+
     // The status condition makes both updates safe to run from several app instances at once.
     @Modifying
     @Transactional

@@ -70,6 +70,7 @@ class OrderFlowTest extends AbstractWorkerTest {
 
         List<Boolean> accepted = Parallel.run(1_000, i -> {
             try {
+                admit(saleId, buyers.get(i));
                 purchaseService.purchase(saleId, buyers.get(i), UUID.randomUUID());
                 return true;
             } catch (ApiException ex) {
@@ -89,6 +90,7 @@ class OrderFlowTest extends AbstractWorkerTest {
         UUID saleId = openSale(10, 5);
         UUID key = UUID.randomUUID();
 
+        admit(saleId, user);
         Parallel.run(10, i -> purchaseService.purchase(saleId, user, key));
 
         eventually(() -> assertThat(orders.countBySaleId(saleId)).isEqualTo(1));
@@ -210,6 +212,7 @@ class OrderFlowTest extends AbstractWorkerTest {
     }
 
     private Reservation reserve(UUID saleId, UUID userId) {
+        admit(saleId, userId);
         UUID key = UUID.randomUUID();
         return new Reservation(stockService.reserve(saleId, userId, key).reservationId(), saleId, userId, key);
     }

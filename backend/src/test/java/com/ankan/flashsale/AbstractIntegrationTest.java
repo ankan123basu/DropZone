@@ -2,11 +2,15 @@ package com.ankan.flashsale;
 
 import com.ankan.flashsale.auth.Role;
 import com.ankan.flashsale.auth.TokenService;
+import com.ankan.flashsale.inventory.SaleKeys;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.kafka.KafkaContainer;
@@ -47,6 +51,19 @@ public abstract class AbstractIntegrationTest {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    /** Puts users straight past the waiting room, for tests about what happens after it. */
+    protected void admit(UUID saleId, UUID... users) {
+        String key = new SaleKeys(saleId).admitted();
+        long until = Instant.now().plusSeconds(600).toEpochMilli();
+        for (UUID user : users) {
+            redisTemplate.opsForZSet().add(key, user.toString(), until);
+        }
+        redisTemplate.expire(key, Duration.ofHours(1));
+    }
 
     /** A real signed token, so tests go through the same checks as production requests. */
     protected String bearer(UUID userId, Role role) {

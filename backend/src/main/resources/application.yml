@@ -59,7 +59,7 @@ spring:
     scheduling:
       pool:
         # The default of one thread would let a job that waits for Kafka hold up all the others.
-        size: 4
+        size: 6
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -120,6 +120,12 @@ dropzone:
     lifecycle-interval: ${SALE_LIFECYCLE_INTERVAL:PT1S}
     # How long a sale's Redis keys outlive it, so late payments and expiries can still settle
     redis-retention: ${SALE_REDIS_RETENTION:PT24H}
+  waiting-room:
+    # Users admitted per interval. Together these set how fast buyers reach the purchase endpoint.
+    batch-size: ${ADMISSION_BATCH_SIZE:100}
+    interval: ${ADMISSION_INTERVAL:PT1S}
+    # How long an admitted user has to press Buy
+    admission-ttl: ${ADMISSION_TTL:PT2M}
   purchase:
     idempotency-ttl: ${IDEMPOTENCY_TTL:PT24H}
     # Reservations that no worker has claimed after this time are published again

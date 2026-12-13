@@ -60,3 +60,20 @@ export function registerBuyers(count) {
   }
   return tokens;
 }
+
+// Sends all buyers through the waiting room and returns once everyone may buy.
+export function admitAll(saleId, tokens) {
+  const requests = (method, path) => tokens.map((token) => [
+    method, `${BASE_URL}/api/sales/${saleId}${path}`, null, { headers: { Authorization: `Bearer ${token}` } },
+  ]);
+  // An admission lasts two minutes, which is far longer than this takes for a few hundred buyers.
+  for (const res of http.batch(requests('POST', '/queue'))) {
+    if (res.status !== 200) fail(`Joining the queue returned ${res.status}: ${res.body}`);
+  }
+  for (let i = 0; i < 60; i++) {
+    const states = http.batch(requests('GET', '/queue/status')).map((res) => res.json('state'));
+    if (states.every((state) => state === 'ADMITTED')) return;
+    sleep(1);
+  }
+  fail('Not every buyer was admitted');
+}

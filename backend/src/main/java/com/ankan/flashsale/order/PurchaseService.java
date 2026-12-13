@@ -45,6 +45,8 @@ public class PurchaseService {
             case LIMIT_REACHED -> throw new ApiException(
                     ErrorCode.LIMIT_REACHED, "You have already bought the maximum allowed in this sale.");
             case SOLD_OUT -> throw new ApiException(ErrorCode.SOLD_OUT, "This drop is sold out.");
+            case NOT_ADMITTED -> throw new ApiException(
+                    ErrorCode.NOT_ADMITTED, "Join the waiting room and buy when it is your turn.");
         };
     }
 

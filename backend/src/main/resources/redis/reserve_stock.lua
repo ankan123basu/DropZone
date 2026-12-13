@@ -2,8 +2,8 @@
 -- Redis runs a script start to finish with nothing in between, so no other buyer can act between
 -- the checks and the decrement. That is the whole defence against overselling.
 --
--- KEYS: 1 config, 2 stock, 3 user's count, 4 idempotency key, 5 in-flight reservations
--- ARGV: 1 new reservation ID, 2 rest of the in-flight entry (":user:idempotency key"), 3 idempotency TTL (ms)
+-- KEYS: 1 config, 2 stock, 3 user's count, 4 idempotency key, 5 in-flight reservations, 6 admitted users
+-- ARGV: 1 new reservation ID, 2 rest of the in-flight entry (":user:idempotency key"), 3 idempotency TTL (ms), 4 user
 -- Returns {outcome, reservation ID}. The ID is empty when the outcome is a rejection.
 
 -- A retry gets its original answer. This comes first so that it still works once the sale has sold out or ended.
@@ -36,6 +36,12 @@ end
 
 if tonumber(redis.call('GET', KEYS[2]) or '0') <= 0 then
   return {'SOLD_OUT', ''}
+end
+
+-- Last, so that nobody is sent to the waiting room for a sale they cannot buy from anyway.
+local admittedUntil = redis.call('ZSCORE', KEYS[6], ARGV[4])
+if not admittedUntil or tonumber(admittedUntil) <= now then
+  return {'NOT_ADMITTED', ''}
 end
 
 -- Redis does not undo earlier writes if a script fails, so every check is above and only writes follow.

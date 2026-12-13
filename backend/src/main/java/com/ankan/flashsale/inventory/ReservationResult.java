@@ -15,6 +15,8 @@ public record ReservationResult(Outcome outcome, UUID reservationId) {
         REPLAYED_IN_FLIGHT,
         SALE_NOT_ACTIVE,
         LIMIT_REACHED,
-        SOLD_OUT
+        SOLD_OUT,
+        /** The user has not come to the front of the waiting room, or took too long after that. */
+        NOT_ADMITTED
     }
 }

@@ -8,31 +8,46 @@ import java.util.UUID;
  * <p>The braces around the sale ID are a Redis Cluster hash tag: the cluster hashes only the part inside them,
  * so all of a sale's keys land on the same node. A Lua script that uses several keys requires that.
  */
-record SaleKeys(UUID saleId) {
+public record SaleKeys(UUID saleId) {
 
-    String config() {
+    public String config() {
         return key("config");
     }
 
-    String stock() {
+    public String stock() {
         return key("stock");
     }
 
-    String userCount(UUID userId) {
+    public String userCount(UUID userId) {
         return key("user:" + userId);
     }
 
     /** Includes the user, so that one user's key can never return another user's reservation. */
-    String idempotency(UUID userId, UUID idempotencyKey) {
+    public String idempotency(UUID userId, UUID idempotencyKey) {
         return key("idem:" + userId + ":" + idempotencyKey);
     }
 
-    String inFlight() {
+    public String inFlight() {
         return key("inflight");
     }
 
-    String released() {
+    public String released() {
         return key("released");
+    }
+
+    /** The waiting room: users by the time they joined. */
+    public String queue() {
+        return key("queue");
+    }
+
+    /** Users who may buy now, by the time their admission ends. */
+    public String admitted() {
+        return key("admitted");
+    }
+
+    /** Exists for a moment after each batch of admissions. */
+    public String lastBatch() {
+        return key("last-batch");
     }
 
     private String key(String suffix) {

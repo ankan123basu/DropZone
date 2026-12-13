@@ -95,7 +95,10 @@ class StockServiceTest extends AbstractIntegrationTest {
         UUID sharedKey = UUID.randomUUID();
         ReservationResult mine = stockService.reserve(saleId, user, sharedKey);
 
-        ReservationResult theirs = stockService.reserve(saleId, UUID.randomUUID(), sharedKey);
+        UUID other = UUID.randomUUID();
+        admit(saleId, other);
+
+        ReservationResult theirs = stockService.reserve(saleId, other, sharedKey);
 
         assertThat(theirs.outcome()).isEqualTo(Outcome.RESERVED);
         assertThat(theirs.reservationId()).isNotEqualTo(mine.reservationId());
@@ -217,6 +220,7 @@ class StockServiceTest extends AbstractIntegrationTest {
     }
 
     private boolean openSale(int stock, int limit) {
+        admit(saleId, user);
         return warmUp(stock, limit, now.minusSeconds(60), now.plusSeconds(600));
     }
 
@@ -230,6 +234,7 @@ class StockServiceTest extends AbstractIntegrationTest {
     }
 
     private ReservationResult reserve(UUID userId) {
+        admit(saleId, userId);
         return stockService.reserve(saleId, userId, UUID.randomUUID());
     }
 }

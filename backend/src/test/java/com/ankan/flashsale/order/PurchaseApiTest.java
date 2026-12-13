@@ -166,9 +166,11 @@ class PurchaseApiTest extends AbstractIntegrationTest {
         Instant now = Instant.now();
         stockService.warmUp(
                 saleId, stock, limit, now.minusSeconds(60), now.plusSeconds(600), now.plusSeconds(1200));
+        admit(saleId, user);
     }
 
     private String attempt(UUID userId, UUID key) {
+        admit(saleId, userId);
         try {
             purchaseService.purchase(saleId, userId, key);
             return "ACCEPTED";

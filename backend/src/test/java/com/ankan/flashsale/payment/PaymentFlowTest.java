@@ -238,6 +238,7 @@ class PaymentFlowTest extends AbstractWorkerTest {
 
     private Order unpaidOrder(UUID sale, UUID userId) {
         UUID key = UUID.randomUUID();
+        admit(sale, userId);
         UUID id = stockService.reserve(sale, userId, key).reservationId();
         Reservation reservation = new Reservation(id, sale, userId, key);
         stockService.claim(reservation);

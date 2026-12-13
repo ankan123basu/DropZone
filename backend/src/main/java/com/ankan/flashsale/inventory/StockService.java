@@ -62,10 +62,12 @@ public class StockService {
                         keys.stock(),
                         keys.userCount(userId),
                         keys.idempotency(userId, idempotencyKey),
-                        keys.inFlight()),
+                        keys.inFlight(),
+                        keys.admitted()),
                 UUID.randomUUID().toString(),
                 Reservation.inFlightSuffix(userId, idempotencyKey),
-                String.valueOf(idempotencyTtl.toMillis()));
+                String.valueOf(idempotencyTtl.toMillis()),
+                userId.toString());
 
         Outcome outcome = Outcome.valueOf((String) reply.get(0));
         String reservationId = (String) reply.get(1);
