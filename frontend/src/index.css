@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* A dark stockroom. The only light surface is the label, where the buyer acts. */
+@theme {
+  --color-room: #23162b;
+  --color-wall: #2f2039;
+  --color-shelf: #56405f;
+  --color-dust: #b9a6c4;
+  --color-paper: #f5f1ea;
+  --color-ink: #23162b;
+  --color-soft-ink: #675a6e;
+  --color-box: #f2762e;
+  --color-go: #8fe3c0;
+  --color-stop: #ff8f8f;
+  --color-stop-ink: #a8232f;
+
+  /* DIN, the lettering of shoebox labels. Every system here has a cut of it or something close. */
+  --font-sans: Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif;
+  --font-display: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-room);
+    color: var(--color-paper);
+    scrollbar-color: var(--color-shelf) var(--color-room);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-go);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+/* On the paper label, mint would be invisible. */
+.label :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.unit {
+  transition: transform 450ms cubic-bezier(0.5, 0, 0.9, 0.4), opacity 450ms ease-in;
+}
+
+.unit[data-sold="true"] {
+  transform: translateY(-60%) scale(0.85);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unit {
+    transition: none;
+  }
+}
