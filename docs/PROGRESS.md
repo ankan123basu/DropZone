@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 7 complete; 8, Resilience, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 8 complete; 9, Docs and polish, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -96,10 +96,12 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 8: Resilience (Mon 21 – Tue 22 Dec)
 
-- [ ] Reconciliation job, endpoint and test
-- [ ] Chaos scripts, with expected outcomes in `ARCHITECTURE.md`
-- [ ] Multi-arch Docker workflow pushing to GHCR
-- [ ] Optional: deployment
+- [x] Reconciliation job, endpoint, metric, admin page and test ([ADR 0015](adr/0015-reconciliation.md))
+- [x] `scripts/chaos.ps1` kills Kafka, Redis, the worker, an API instance or Postgres during a sale. All pass
+- [x] The crash tests found a missing index on `orders.user_id` (V2 migration) and a slow worker restart
+- [x] Sent outbox events are deleted after a week
+- [x] Multi-arch Docker workflow pushing to GHCR, after the tests have passed
+- [ ] Optional: deployment. To be decided after Phase 9
 
 *Done when:* chaos runs end with reconciliation passing.
 
@@ -114,19 +116,16 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Deferred work
 
-- Published outbox rows are never deleted. Add a cleanup job if time allows (Phase 8).
-- Reconciliation must tolerate the moment between a claim and its order (ADR 0008), for example by reporting only a
-  mismatch seen twice in a row (Phase 8).
 - The worker loads sales into Redis, so a sale cannot open while every worker is down. Run two in production.
 - `/actuator/prometheus` needs no login, so that Prometheus can read it. The production proxy must not forward it.
 - HTTP/2 needs HTTPS, so it comes with the production setup (ADR 0014).
 - The two rate limits cost six Redis calls per purchase. One script for both would free API capacity.
-- `dropzone_reconciliation_mismatch` comes with the reconciliation job (Phase 8).
 - `soak.js` has not been written.
-- The admin page has no reconciliation status yet, because the job does not exist (Phase 8).
 
 ## Differences from CLAUDE.md
 
+- An index on `orders(user_id, created_at)`, which the data model does not list.
+- One chaos script with a parameter instead of one script per failure. It also covers Postgres and the API.
 - JSON logs come from Spring Boot itself, so there is no logstash-logback-encoder and no `logback-spring.xml`.
 - A `docker` profile, because `prod` refuses the example JWT secret and has no demo accounts.
 - Resetting a sale replaces it with a new one instead of refilling it. Late events of the old run could otherwise change

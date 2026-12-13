@@ -187,7 +187,7 @@ the system under test, without a limit. 1% of requests were traced.
 | Container | CPU | Memory |
 |---|---|---|
 | API, each of 3 | 2 cores | 640 MB |
-| Worker | 1 core | 640 MB |
+| Worker (two cores since section 6) | 1 core | 640 MB |
 | PostgreSQL 16 | 1 core | 512 MB |
 | Redis 7 | 1 core | 384 MB |
 | Kafka 4.3 | 1 core | 1 GB |
@@ -204,3 +204,38 @@ docker run --rm --network dropzone_default -v "${PWD}/load-tests:/load-tests" -e
 ```
 
 Grafana shows the run live at http://localhost:3001.
+
+## 6. Crashes in the middle of a sale
+
+**13 Dec 2026.** 1,200 buyers queue for 1,000 pairs, buy and pay. Once at least 200 pairs are reserved, one container is
+killed and started again after 15 seconds. The buyers repeat unclear requests with the same key, as the website does.
+
+| Killed | Sold and paid | Oversold | Stock check | Unexpected answers |
+|---|---|---|---|---|
+| Kafka | 1,000 | **0** | balanced | 0 |
+| Redis | 1,000 | **0** | balanced | 0 |
+| Worker | 1,000 | **0** | balanced | 0 |
+| One of three API instances | 1,000 | **0** | balanced | 0 |
+| PostgreSQL | 1,000 | **0** | balanced | 0 |
+
+### What the crash of the worker uncovered
+
+The first run passed, but the buyers waited far too long. After the restart the worker saved only 9 orders per second.
+
+1. **The metrics** showed that each order spent 300 ms in Postgres, while the CPU of the worker was idle.
+2. **The cause** was "my orders", which every waiting buyer asks for again and again. The table had no index on the user,
+   so each of these requests read all 17,710 orders. Waiting buyers slowed down what they were waiting for.
+3. **The fix** is one index. The query went from 1.4 to 0.1 ms.
+
+Most of the remaining pause was Java starting on one CPU core, so the worker now has two. Kafka also notices a dead
+worker after 15 seconds instead of 45. Time from the first to the last of the 1,000 orders, one run each:
+
+| Version | Time |
+|---|---|
+| First version | 140 s |
+| With the index | 114 s |
+| Also two cores and 15 seconds | 57 s |
+| Also a second worker | 22 s |
+
+**Reproduce it:** start the complete system, then run `.\scripts\chaos.ps1 -Kill worker`. For two workers, add
+`--scale worker=2` to the `docker compose ... up` command.

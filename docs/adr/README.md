@@ -19,3 +19,4 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0012](0012-frontend-session-and-retries.md) | Frontend session, retries and lost replies | Accepted |
 | [0013](0013-observability.md) | Metrics, logs and traces | Accepted |
 | [0014](0014-load-balancer.md) | Several API instances behind Nginx | Accepted |
+| [0015](0015-reconciliation.md) | Checking that stock and orders add up | Accepted |

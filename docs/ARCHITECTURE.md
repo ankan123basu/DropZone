@@ -90,14 +90,30 @@ The reasons are in [ADR 0013](adr/0013-observability.md).
 
 ## Failure scenarios
 
-Verified by hand in Phase 4. Phase 8 turns these into scripts. Measurements are in the
-[load test report](LOAD_TEST_REPORT.md#3-failures-during-the-rush).
+`scripts/chaos.ps1` kills one component in the middle of a sale, without warning, and starts it again 15 seconds later.
+Meanwhile 1,200 buyers try to get 1,000 pairs. Each test passes only if exactly 1,000 pairs are sold and paid, no buyer
+gets an unexpected answer, and the [stock check](adr/0015-reconciliation.md) is balanced.
+
+```powershell
+.\scripts\chaos.ps1 -Kill all
+```
+
+| Killed | What buyers notice | Why nothing is lost |
+|---|---|---|
+| Kafka | Purchases fail and the website retries them | A purchase is confirmed only after Kafka has stored it. Otherwise its unit goes back on sale |
+| Redis | Everything stops until it is back | Redis writes each change to its log file before it answers, and reads the file when it starts |
+| Worker | The queue stands still and new orders appear late | Kafka keeps the messages and delivers unfinished ones again. Duplicates do nothing |
+| API instance | Very little | Nginx uses the others. Interrupted requests are repeated with the same idempotency key |
+| PostgreSQL | Orders and payments wait | Buying does not need Postgres. The worker tries again until it is back |
+
+Other failures, covered by automated tests or tried by hand in Phase 4:
 
 | Failure | What happens |
 |---|---|
-| The worker is down | Admitted users can still buy, and their orders are created when it returns. The queue stands still |
-| Kafka is down | Purchases get 503 and their units go back on sale. Nothing is lost |
-| Kafka dies after accepting events | It keeps them on disk, and the worker continues after the restart |
-| An API instance crashes | Nginx uses the others. Clients repeat the interrupted requests with the same key |
 | The API crashes after reserving | The recovery job publishes the reservation after a minute |
 | An event can never become an order | It goes to the dead-letter topic and its unit goes back on sale |
+| Redis loses the data of an open sale | Purchases are refused and the stock check raises an alarm. An admin starts the drop over |
+
+**A known limit:** Redis writes its log file to the disk once per second. If the whole machine loses power, the last
+second of reservations can be missing while their orders exist. The stock check would report it. Writing to the disk on
+every change prevents that but makes each purchase slower.

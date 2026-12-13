@@ -56,5 +56,5 @@ at most once a minute.
 - **The worker crashes between claim and commit:** Kafka delivers the event again and a repeated claim is allowed.
 - **Two requests with one key overlap, and the first fails to publish:** the second may have answered 202 for a unit
   that is then released. No oversell, but that buyer must try again. It needs a parallel retry during a Kafka failure.
-- **A worker is killed:** Kafka waits up to 45 seconds before it gives that worker's partitions to another one. Orders
+- **A worker is killed:** Kafka waits up to 15 seconds before it gives that worker's partitions to another one. Orders
   are late but not lost. A normal shutdown hands them over at once.

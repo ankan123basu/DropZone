@@ -21,7 +21,7 @@ All paths are under `/api`, except the operations endpoints. Errors use RFC 7807
 | POST | `/admin/products` | Admin | Create a product | Done |
 | POST | `/admin/sales` | Admin | Create a sale | Done |
 | POST | `/admin/sales/{id}/reset` | Admin | Close a started sale and open an identical one 30 seconds later; returns the new sale | Done |
-| GET | `/admin/reconciliation` | Admin | Consistency check result | Planned |
+| GET | `/admin/reconciliation` | Admin | Checks now whether stock and orders of each sale add up. Takes up to a second if one does not | Done |
 | GET | `/admin/stats` | Admin | Stock, queue, reservations and orders of the newest 20 sales | Done |
 | POST | `/naive/sales/{id}/purchase` | `naive` profile only | Deliberately broken purchase for the load-test comparison | Done |
 | GET | `/naive/sales/{id}/result` | `naive` profile only | Stock, orders and oversold count after a load test | Done |

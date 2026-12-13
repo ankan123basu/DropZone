@@ -5,7 +5,7 @@
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
 > **Status: in development.** The whole journey works in the browser, from the waiting room to a paid order. It runs on
-> three API instances with monitoring. Automatic consistency checks and deployment are still to come.
+> three API instances with monitoring, and survives crashes in the middle of a sale. The final docs are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
@@ -107,6 +107,17 @@ neither the number of orders nor the number of errors.
 
 Everything ran on one laptop. Conditions and latencies are in the [load test report](docs/LOAD_TEST_REPORT.md).
 
+### And when something breaks?
+
+One command kills Kafka, Redis, the worker, an API instance and PostgreSQL, one after another, each in the middle of a
+sale with 1,200 buyers. Every time, exactly 1,000 of 1,000 pairs were sold and paid:
+
+```powershell
+.\scripts\chaos.ps1 -Kill all
+```
+
+How each case is handled is in [Architecture](docs/ARCHITECTURE.md#failure-scenarios).
+
 ## Project structure
 
 ```
@@ -115,7 +126,7 @@ flash-sale/
 ├── frontend/       React app
 ├── infra/          Docker Compose files; Nginx, Caddy, Prometheus and Grafana config
 ├── load-tests/     k6 scripts and saved results
-├── scripts/        Chaos tests, demo reset and seed data
+├── scripts/        Crash tests
 ├── docs/           Architecture, API, progress, decision records and images
 └── .github/        CI/CD workflows
 ```
