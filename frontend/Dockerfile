@@ -1,4 +1,5 @@
-FROM node:24-alpine AS build
+# The result is plain HTML, CSS and JavaScript, so it does not matter which processor builds it.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

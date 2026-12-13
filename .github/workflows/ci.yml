@@ -56,3 +56,12 @@ jobs:
           path: |
             backend/target/surefire-reports
             backend/target/site/jacoco
+
+  # Only code that passed every test becomes an image.
+  images:
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml

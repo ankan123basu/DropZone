@@ -1,4 +1,6 @@
-FROM eclipse-temurin:21-jdk AS build
+# Java bytecode runs on any processor, so the build always uses the machine's own. Emulating ARM would take many times
+# as long.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 # Dependencies change rarely. Downloading them in a layer of their own keeps rebuilds fast.
 COPY .mvn .mvn
@@ -10,12 +12,12 @@ RUN ./mvnw -q -B package -DskipTests \
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --no-create-home app
 COPY --from=build /app/extracted/dependencies/ ./
 COPY --from=build /app/extracted/spring-boot-loader/ ./
 COPY --from=build /app/extracted/snapshot-dependencies/ ./
 COPY --from=build /app/extracted/application/ ./
-USER app
+# Any number except 0 (root) will do. Creating a named user would be the only command here that needs emulation.
+USER 10001
 EXPOSE 8080
 ENV SERVER_PORT=8080
 HEALTHCHECK --interval=5s --timeout=3s --start-period=90s --retries=5 \
