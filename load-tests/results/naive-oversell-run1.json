@@ -247,8 +247,5 @@
       },
       "type": "gauge"
     }
-  },
-  "setup_data": {
-    "saleId": "01a26b2f-c2a1-707c-907a-3195c026b838"
   }
 }

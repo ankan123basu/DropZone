@@ -203,9 +203,6 @@
       }
     }
   },
-  "setup_data": {
-    "saleId": "01a26b41-ca99-7224-9cd8-7f083a7761ad"
-  },
   "root_group": {
     "path": "",
     "id": "d41d8cd98f00b204e9800998ecf8427e",

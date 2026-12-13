@@ -215,9 +215,6 @@
       "contains": "data"
     }
   },
-  "setup_data": {
-    "saleId": "01a26b2f-cd0e-7353-a599-2acdc554c1b8"
-  },
   "root_group": {
     "checks": [
       {

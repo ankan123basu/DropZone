@@ -16,7 +16,8 @@ function post(path, body, headers = {}) {
   return res.json();
 }
 
-// 198.18.0.0/15 is reserved for benchmarks. The app believes this header only in its loadtest profile.
+// 198.18.0.0/15 is reserved for benchmarks. The app believes this header only in its loadtest
+// profile, and behind the Nginx of docker-compose.app.yml.
 export function buyerIp(index) {
   return `198.18.${Math.floor(index / 250) % 256}.${(index % 250) + 1}`;
 }
@@ -63,8 +64,9 @@ export function registerBuyers(count) {
 
 // Sends all buyers through the waiting room and returns once everyone may buy.
 export function admitAll(saleId, tokens) {
-  const requests = (method, path) => tokens.map((token) => [
-    method, `${BASE_URL}/api/sales/${saleId}${path}`, null, { headers: { Authorization: `Bearer ${token}` } },
+  const requests = (method, path) => tokens.map((token, i) => [
+    method, `${BASE_URL}/api/sales/${saleId}${path}`, null,
+    { headers: { Authorization: `Bearer ${token}`, 'X-Forwarded-For': buyerIp(i) } },
   ]);
   // An admission lasts two minutes, which is far longer than this takes for a few hundred buyers.
   for (const res of http.batch(requests('POST', '/queue'))) {

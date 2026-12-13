@@ -45,6 +45,8 @@ export function teardown({ saleId }) {
 }
 
 export function handleSummary(data) {
+  // k6 adds what setup() returned, which includes the login tokens of all buyers.
+  delete data.setup_data;
   const out = __ENV.SUMMARY_FILE;
   return out ? { [out]: JSON.stringify(data, null, 2) } : {};
 }

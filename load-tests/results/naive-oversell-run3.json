@@ -215,9 +215,6 @@
       "type": "counter"
     }
   },
-  "setup_data": {
-    "saleId": "01a26b2f-d54c-7916-9cf8-5628f19e8de0"
-  },
   "root_group": {
     "name": "",
     "path": "",
