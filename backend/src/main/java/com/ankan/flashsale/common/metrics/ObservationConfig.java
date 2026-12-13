@@ -1,6 +1,9 @@
 package com.ankan.flashsale.common.metrics;
 
 import io.micrometer.observation.ObservationPredicate;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.exporter.SpanExportingPredicate;
+import io.opentelemetry.api.trace.SpanId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
@@ -24,9 +27,13 @@ public class ObservationConfig {
         };
     }
 
-    /** The scheduled jobs ask Redis something every second. Without a request around it, such a trace says nothing. */
+    /**
+     * The scheduled jobs ask Redis something every second. Without a request around it, such a call says nothing.
+     *
+     * <p>This cannot be an ObservationPredicate, because the Redis client sets the parent only after that has run.
+     */
     @Bean
-    ObservationPredicate redisOnlyInsideARequest() {
-        return (name, context) -> !name.startsWith("lettuce") || context.getParentObservation() != null;
+    SpanExportingPredicate noClientCallsWithoutARequest() {
+        return span -> span.getKind() != Span.Kind.CLIENT || SpanId.isValid(String.valueOf(span.getParentId()));
     }
 }
