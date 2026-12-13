@@ -20,9 +20,9 @@ All paths are under `/api`, except the operations endpoints. Errors use RFC 7807
 | POST | `/orders/{id}/pay` | User | Mock payment; needs `Idempotency-Key` | Done |
 | POST | `/admin/products` | Admin | Create a product | Done |
 | POST | `/admin/sales` | Admin | Create a sale | Done |
-| POST | `/admin/sales/{id}/reset` | Admin | Reset a demo sale | Planned |
+| POST | `/admin/sales/{id}/reset` | Admin | Close a started sale and open an identical one 30 seconds later; returns the new sale | Done |
 | GET | `/admin/reconciliation` | Admin | Consistency check result | Planned |
-| GET | `/admin/stats` | Admin | Live statistics | Planned |
+| GET | `/admin/stats` | Admin | Stock, queue, reservations and orders of the newest 20 sales | Done |
 | POST | `/naive/sales/{id}/purchase` | `naive` profile only | Deliberately broken purchase for the load-test comparison | Done |
 | GET | `/naive/sales/{id}/result` | `naive` profile only | Stock, orders and oversold count after a load test | Done |
 

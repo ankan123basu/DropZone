@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 5 complete; 6, Frontend, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 6 complete; 7, Observability and scale, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -73,12 +73,14 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 6: Frontend (Sat 19 Dec)
 
-- [ ] Login and register
-- [ ] Drop page
-- [ ] Checkout and order page
-- [ ] My orders
-- [ ] Admin
-- [ ] Live ops dashboard
+- [x] `POST /admin/sales/{id}/reset` and `GET /admin/stats`, which no phase listed
+- [x] Login and register
+- [x] Drop page. Live stock is a shelf of shoeboxes that empties as pairs sell
+- [x] Checkout and order page. Lost replies cannot buy or pay twice ([ADR 0012](adr/0012-frontend-session-and-retries.md))
+- [x] My orders
+- [x] Admin: create a drop, start a drop over
+- [x] Live ops dashboard. Follows the newest drop by itself
+- [x] CI runs the frontend tests, type check and build
 
 *Done when:* login → join queue → admitted → buy → pay → PAID works in the browser.
 
@@ -118,12 +120,15 @@ Update this file after every feature: tick the box and add one line on what was 
 - The worker loads sales into Redis, so a sale cannot open while every worker is down. Run two in production.
 - `/actuator/prometheus` needs no login, so that Prometheus can read it. Nginx must not expose `/actuator` (Phase 7).
 
-- `POST /admin/sales/{id}/reset` and `GET /admin/stats` belong to no phase. The admin and ops pages need them (Phase 6).
+- The admin page has no reconciliation status yet, because the job does not exist (Phase 8).
+- `frontend/Dockerfile` comes with the Nginx setup (Phase 7).
 - Nginx must not buffer `/api/sales/*/stream`, and should serve HTTP/2 (Phase 7).
 - Queue status polling has no rate limit. Nginx can add one (Phase 7).
 
 ## Differences from CLAUDE.md
 
+- Resetting a sale replaces it with a new one instead of refilling it. Late events of the old run could otherwise change
+  the new stock.
 - Waiting room: `sale:{id}:queue` and `sale:{id}:admitted` instead of `queue:{saleId}` and one `admit:` key per user.
   Admission belongs to the logged-in user, so there is no separate token to send (ADR 0010).
 - Redis: a `sale:{id}:config` hash with the sale window and limit replaces `sale:{id}:status` (ADR 0004).

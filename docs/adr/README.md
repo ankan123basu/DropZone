@@ -16,3 +16,4 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0009](0009-payment-and-expiry.md) | One row lock decides between paying and expiring | Accepted |
 | [0010](0010-waiting-room.md) | A waiting room that admits users, not tokens | Accepted |
 | [0011](0011-live-stock-over-sse.md) | Live stock over server-sent events | Accepted |
+| [0012](0012-frontend-session-and-retries.md) | Frontend session, retries and lost replies | Accepted |

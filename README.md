@@ -4,8 +4,8 @@
 
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
-> **Status: in development.** The backend works from the waiting room to a paid order, through Redis, Kafka and Postgres. The
-> frontend, dashboards and deployment are still to come.
+> **Status: in development.** The whole journey works in the browser, from the waiting room to a paid order. Monitoring,
+> the multi-instance setup and deployment are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
@@ -54,8 +54,15 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
 cd backend; .\mvnw.cmd spring-boot:run
 ```
 
+Then start the website in a second terminal. It needs Node 22.18 or newer:
+
+```powershell
+cd frontend; npm install; npm run dev
+```
+
 | What | Where |
 |---|---|
+| Website | http://localhost:5173 |
 | API docs (Swagger) | http://localhost:8081/swagger-ui.html |
 | Health | http://localhost:8081/actuator/health |
 | Kafka UI | http://localhost:8090 |
