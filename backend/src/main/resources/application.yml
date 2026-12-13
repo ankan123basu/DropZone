@@ -29,6 +29,9 @@ spring:
       repositories:
         enabled: false
   kafka:
+    template:
+      # Passes the trace on in a message header
+      observation-enabled: true
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     admin:
       # Without its topics the app cannot sell anything, so a failure to create them stops startup.
@@ -50,6 +53,7 @@ spring:
       auto-offset-reset: earliest
     listener:
       ack-mode: record
+      observation-enabled: true
       concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
   jackson:
     deserialization:
@@ -79,11 +83,32 @@ management:
     health:
       probes:
         enabled: true
+  metrics:
+    distribution:
+      # Buckets can be added up over all instances, unlike percentiles that each instance calculates for itself.
+      percentiles-histogram:
+        http.server.requests: true
+        dropzone.reservation.latency: true
+      minimum-expected-value:
+        http.server.requests: 1ms
+        dropzone.reservation.latency: 200us
+      maximum-expected-value:
+        http.server.requests: 10s
+        dropzone.reservation.latency: 5s
+  observations:
+    enable:
+      # These jobs run every second and the security filters on every request. Their spans would bury the useful ones.
+      tasks: false
+      spring.security: false
+  tracing:
+    sampling:
+      # The share of requests that are traced
+      probability: ${TRACING_SAMPLE_RATE:0.1}
 
 logging:
   pattern:
-    # Puts the request ID on every log line
-    correlation: "[%X{requestId:-}] "
+    # Puts the request ID and the trace ID on every log line
+    correlation: "[%X{requestId:-} %X{traceId:-}] "
 
 springdoc:
   api-docs:
@@ -143,6 +168,9 @@ dropzone:
     # How long a buyer has to pay
     reservation-ttl: ${RESERVATION_TTL:PT10M}
     expiry-interval: ${ORDER_EXPIRY_INTERVAL:PT30S}
+  metrics:
+    # How often the worker updates the per-sale gauges
+    refresh-interval: ${METRICS_REFRESH_INTERVAL:PT2S}
   outbox:
     # The longest an order event waits before it is sent to Kafka
     relay-interval: ${OUTBOX_RELAY_INTERVAL:PT0.5S}

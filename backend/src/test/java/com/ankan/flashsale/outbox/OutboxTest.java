@@ -10,6 +10,10 @@ import com.ankan.flashsale.AbstractWorkerTest;
 import com.ankan.flashsale.common.messaging.EventCodec;
 import com.ankan.flashsale.common.messaging.EventSender;
 import com.ankan.flashsale.common.messaging.Topics;
+import com.ankan.flashsale.common.tracing.TraceParent;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -46,6 +50,12 @@ class OutboxTest extends AbstractWorkerTest {
     private Clock clock;
 
     @Autowired
+    private TraceParent traceParent;
+
+    @Autowired
+    private ObservationRegistry observations;
+
+    @Autowired
     private ConsumerFactory<String, String> consumerFactory;
 
     private final UUID aggregateId = UUID.randomUUID();
@@ -77,6 +87,22 @@ class OutboxTest extends AbstractWorkerTest {
         assertThat(event.getAttempts()).isEqualTo(1);
         assertThat(messagesForAggregate()).singleElement().satisfies(record ->
                 assertThat(codec.decode(record.value()).eventId()).isEqualTo(event.getId()));
+    }
+
+    @Test
+    void anEventStaysInTheTraceOfItsRequest() {
+        String request = Observation.createNotStarted("a request", observations).observe(() -> {
+            transaction.executeWithoutResult(status -> addEvent());
+            return traceParent.current();
+        });
+
+        // Runs outside the request, as the scheduled relay does
+        relay.run();
+
+        assertThat(messagesForAggregate()).singleElement().satisfies(record -> {
+            String header = new String(record.headers().lastHeader("traceparent").value(), StandardCharsets.UTF_8);
+            assertThat(traceId(header)).hasSize(32).isEqualTo(traceId(request));
+        });
     }
 
     @Test
@@ -114,12 +140,16 @@ class OutboxTest extends AbstractWorkerTest {
         outbox.add("Order", aggregateId, "OrderCreated", Map.of("orderId", aggregateId));
     }
 
+    private static String traceId(String traceParent) {
+        return traceParent.split("-")[1];
+    }
+
     private OutboxEvent theEvent() {
         return events.findByAggregateId(aggregateId).getFirst();
     }
 
     private OutboxRelay relayWith(EventSender sender) {
-        return new OutboxRelay(events, sender, codec, transaction, clock);
+        return new OutboxRelay(events, sender, codec, transaction, clock, traceParent);
     }
 
     private List<ConsumerRecord<String, String>> messagesForAggregate() {

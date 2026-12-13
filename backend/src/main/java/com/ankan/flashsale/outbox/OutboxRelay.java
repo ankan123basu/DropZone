@@ -1,9 +1,11 @@
 package com.ankan.flashsale.outbox;
 
 import com.ankan.flashsale.common.messaging.EventCodec;
+import com.ankan.flashsale.common.messaging.EventEnvelope;
 import com.ankan.flashsale.common.messaging.EventSender;
 import com.ankan.flashsale.common.messaging.Topics;
 import com.ankan.flashsale.common.role.WorkerOnly;
+import com.ankan.flashsale.common.tracing.TraceParent;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,18 +36,21 @@ public class OutboxRelay {
     private final EventCodec codec;
     private final TransactionTemplate transaction;
     private final Clock clock;
+    private final TraceParent traceParent;
 
     public OutboxRelay(
             OutboxRepository outbox,
             EventSender sender,
             EventCodec codec,
             TransactionTemplate transaction,
-            Clock clock) {
+            Clock clock,
+            TraceParent traceParent) {
         this.outbox = outbox;
         this.sender = sender;
         this.codec = codec;
         this.transaction = transaction;
         this.clock = clock;
+        this.traceParent = traceParent;
     }
 
     @Scheduled(fixedDelayString = "${dropzone.outbox.relay-interval}")
@@ -63,11 +68,7 @@ public class OutboxRelay {
         Map<OutboxEvent, CompletableFuture<?>> sends = new LinkedHashMap<>();
         for (OutboxEvent event : batch) {
             try {
-                sends.put(event, sender.send(
-                        Topics.ORDERS_EVENTS,
-                        event.getAggregateId().toString(),
-                        event.getPayload(),
-                        codec.decode(event.getPayload()).correlationId()));
+                sends.put(event, send(event));
             } catch (RuntimeException ex) {
                 // Thrown when Kafka is unreachable. The rest of the batch would each block on it too.
                 recordFailure(event, ex);
@@ -86,6 +87,15 @@ public class OutboxRelay {
             }
         }
         return published;
+    }
+
+    private CompletableFuture<?> send(OutboxEvent event) {
+        EventEnvelope envelope = codec.decode(event.getPayload());
+        return traceParent.continueIn(envelope.traceParent(), "outbox.relay", () -> sender.send(
+                Topics.ORDERS_EVENTS,
+                event.getAggregateId().toString(),
+                event.getPayload(),
+                envelope.correlationId()));
     }
 
     private static void recordFailure(OutboxEvent event, RuntimeException ex) {

@@ -1,0 +1,31 @@
+# The complete system on one machine: infra/docker-compose.app.yml
+logging:
+  structured:
+    format:
+      # One JSON object per line, with the request ID and the trace ID as fields
+      console: logstash
+
+server:
+  # Nginx appends the caller's address to X-Forwarded-For. Tomcat skips private addresses from the right, so the first
+  # public one counts. A client cannot fake it, because what it sends itself stands further left.
+  forward-headers-strategy: native
+
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          # Without an endpoint, as in production, nothing is sent.
+          endpoint: ${TRACING_ENDPOINT:http://jaeger:4318/v1/traces}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:1.0}
+
+dropzone:
+  dev-data:
+    admin:
+      email: ${DEV_ADMIN_EMAIL}
+      password: ${DEV_ADMIN_PASSWORD}
+    user:
+      email: ${DEV_USER_EMAIL}
+      password: ${DEV_USER_PASSWORD}

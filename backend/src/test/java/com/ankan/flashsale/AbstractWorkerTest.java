@@ -29,6 +29,7 @@ import org.springframework.test.context.TestPropertySource;
         "dropzone.outbox.relay-interval=PT1H",
         "dropzone.order.expiry-interval=PT1H",
         "dropzone.waiting-room.interval=PT1H",
+        "dropzone.metrics.refresh-interval=PT1H",
         "dropzone.purchase.recovery-interval=PT1H"})
 public abstract class AbstractWorkerTest extends AbstractIntegrationTest {
 

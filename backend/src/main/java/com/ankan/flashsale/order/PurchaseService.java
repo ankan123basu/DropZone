@@ -2,10 +2,12 @@ package com.ankan.flashsale.order;
 
 import com.ankan.flashsale.common.error.ApiException;
 import com.ankan.flashsale.common.error.ErrorCode;
+import com.ankan.flashsale.common.metrics.PurchaseMetrics;
 import com.ankan.flashsale.inventory.ReleaseResult;
 import com.ankan.flashsale.inventory.Reservation;
 import com.ankan.flashsale.inventory.ReservationResult;
 import com.ankan.flashsale.inventory.StockService;
+import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,25 +24,39 @@ public class PurchaseService {
 
     private final StockService stockService;
     private final ReservationEventPublisher publisher;
+    private final PurchaseMetrics metrics;
 
-    public PurchaseService(StockService stockService, ReservationEventPublisher publisher) {
+    public PurchaseService(StockService stockService, ReservationEventPublisher publisher, PurchaseMetrics metrics) {
         this.stockService = stockService;
         this.publisher = publisher;
+        this.metrics = metrics;
     }
 
     public PurchaseResponse purchase(UUID saleId, UUID userId, UUID idempotencyKey) {
-        ReservationResult result = stockService.reserve(saleId, userId, idempotencyKey);
-        Reservation reservation = new Reservation(result.reservationId(), saleId, userId, idempotencyKey);
+        // Stays like this if Redis or Kafka fails
+        String outcome = PurchaseMetrics.UNAVAILABLE;
+        try {
+            ReservationResult result =
+                    metrics.timeReservation(() -> stockService.reserve(saleId, userId, idempotencyKey));
+            publishIfNeeded(result, new Reservation(result.reservationId(), saleId, userId, idempotencyKey));
+            outcome = result.outcome().name().toLowerCase(Locale.ROOT);
+            return responseTo(result);
+        } finally {
+            metrics.count(outcome);
+        }
+    }
+
+    private void publishIfNeeded(ReservationResult result, Reservation reservation) {
+        switch (result.outcome()) {
+            case RESERVED -> publishOrRelease(reservation);
+            case REPLAYED_IN_FLIGHT -> republish(reservation);
+            default -> { }
+        }
+    }
+
+    private static PurchaseResponse responseTo(ReservationResult result) {
         return switch (result.outcome()) {
-            case RESERVED -> {
-                publishOrRelease(reservation);
-                yield PurchaseResponse.pending(result.reservationId());
-            }
-            case REPLAYED_IN_FLIGHT -> {
-                republish(reservation);
-                yield PurchaseResponse.pending(result.reservationId());
-            }
-            case REPLAYED -> PurchaseResponse.pending(result.reservationId());
+            case RESERVED, REPLAYED_IN_FLIGHT, REPLAYED -> PurchaseResponse.pending(result.reservationId());
             case SALE_NOT_ACTIVE -> throw new ApiException(ErrorCode.SALE_NOT_ACTIVE, "This sale is not open.");
             case LIMIT_REACHED -> throw new ApiException(
                     ErrorCode.LIMIT_REACHED, "You have already bought the maximum allowed in this sale.");

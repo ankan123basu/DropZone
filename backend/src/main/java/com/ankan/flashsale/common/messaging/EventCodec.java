@@ -1,5 +1,6 @@
 package com.ankan.flashsale.common.messaging;
 
+import com.ankan.flashsale.common.tracing.TraceParent;
 import com.ankan.flashsale.common.web.CorrelationIdFilter;
 import java.time.Clock;
 import java.util.UUID;
@@ -18,15 +19,22 @@ public class EventCodec {
 
     private final JsonMapper json;
     private final Clock clock;
+    private final TraceParent traceParent;
 
-    public EventCodec(JsonMapper json, Clock clock) {
+    public EventCodec(JsonMapper json, Clock clock, TraceParent traceParent) {
         this.json = json;
         this.clock = clock;
+        this.traceParent = traceParent;
     }
 
     public String encode(UUID eventId, String eventType, Object payload) {
         return json.writeValueAsString(new EventEnvelope(
-                eventId, eventType, clock.instant(), MDC.get(CorrelationIdFilter.MDC_KEY), json.valueToTree(payload)));
+                eventId,
+                eventType,
+                clock.instant(),
+                MDC.get(CorrelationIdFilter.MDC_KEY),
+                traceParent.current(),
+                json.valueToTree(payload)));
     }
 
     public EventEnvelope decode(String message) {

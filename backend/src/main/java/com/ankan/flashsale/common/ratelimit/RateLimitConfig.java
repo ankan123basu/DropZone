@@ -1,5 +1,7 @@
 package com.ankan.flashsale.common.ratelimit;
 
+import com.ankan.flashsale.common.error.RateLimitedException;
+import com.ankan.flashsale.common.metrics.PurchaseMetrics;
 import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.Bucket4jLettuce;
@@ -46,7 +48,7 @@ public class RateLimitConfig {
      * bypassed with an encoded form such as {@code /api/%61uth/login}.
      */
     @Bean
-    WebMvcConfigurer rateLimits(RateLimiter rateLimiter, RateLimitProperties limits) {
+    WebMvcConfigurer rateLimits(RateLimiter rateLimiter, RateLimitProperties limits, PurchaseMetrics metrics) {
         // Slows down password guessing
         HandlerInterceptor auth = before(request ->
                 rateLimiter.check("auth:ip:" + request.getRemoteAddr(), limits.authPerIp()));
@@ -54,8 +56,13 @@ public class RateLimitConfig {
         // The user's own limit comes first. Otherwise one user's rejected clicks would also use up the allowance of
         // everyone sharing their IP, such as a college network.
         HandlerInterceptor purchase = before(request -> {
-            rateLimiter.check("purchase:user:" + request.getUserPrincipal().getName(), limits.purchasePerUser());
-            rateLimiter.check("purchase:ip:" + request.getRemoteAddr(), limits.purchasePerIp());
+            try {
+                rateLimiter.check("purchase:user:" + request.getUserPrincipal().getName(), limits.purchasePerUser());
+                rateLimiter.check("purchase:ip:" + request.getRemoteAddr(), limits.purchasePerIp());
+            } catch (RateLimitedException ex) {
+                metrics.count(PurchaseMetrics.RATE_LIMITED);
+                throw ex;
+            }
         });
 
         return new WebMvcConfigurer() {

@@ -4,6 +4,7 @@ import com.ankan.flashsale.auth.Role;
 import com.ankan.flashsale.auth.User;
 import com.ankan.flashsale.auth.UserRepository;
 import com.ankan.flashsale.demo.DevDataProperties.Account;
+import com.ankan.flashsale.common.role.WorkerOnly;
 import com.ankan.flashsale.product.Product;
 import com.ankan.flashsale.product.ProductRepository;
 import com.ankan.flashsale.sale.Sale;
@@ -23,10 +24,12 @@ import org.springframework.stereotype.Component;
  * Creates an admin, a demo user and a demo sale, so that a fresh checkout is usable straight away. It adds only what
  * is missing, so restarting the app changes nothing.
  *
- * <p>Dev profile only: the passwords are public, in {@code .env.example}.
+ * <p>Never in production: the passwords are public, in {@code .env.example}. Only the worker does it, because several API
+ * instances starting together would all try to create the same accounts.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "docker"})
+@WorkerOnly
 public class DevDataSeeder {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
