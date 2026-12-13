@@ -52,7 +52,8 @@ public class SecurityConfig {
                         // These continue a request that was already authorized when it arrived.
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/*", "/api/sales/*/stream")
+                        .permitAll()
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         // Mapped only in the naive profile. Elsewhere this path is a plain 404.
                         .requestMatchers("/api/naive/**").permitAll()

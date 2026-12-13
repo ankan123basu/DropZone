@@ -120,6 +120,14 @@ dropzone:
     lifecycle-interval: ${SALE_LIFECYCLE_INTERVAL:PT1S}
     # How long a sale's Redis keys outlive it, so late payments and expiries can still settle
     redis-retention: ${SALE_REDIS_RETENTION:PT24H}
+  stock-stream:
+    # How often live stock is read from Redis and pushed to browsers
+    interval: ${STOCK_STREAM_INTERVAL:PT0.5S}
+    # A sign of life when nothing has changed
+    heartbeat: PT15S
+    connection-timeout: PT30M
+    # Per app instance. Must stay below Tomcat's limit of 8192 connections, or watching would block buying.
+    max-subscribers: ${STOCK_STREAM_MAX_SUBSCRIBERS:5000}
   waiting-room:
     # Users admitted per interval. Together these set how fast buyers reach the purchase endpoint.
     batch-size: ${ADMISSION_BATCH_SIZE:100}
