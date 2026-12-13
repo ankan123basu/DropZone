@@ -62,6 +62,18 @@ export function registerBuyers(count) {
   return tokens;
 }
 
+// Sends a request again while the answer is unclear, as the website does. 0 is a broken connection, 500 to 504 mean that
+// some part of the system is down. The unit may already be reserved, so a purchase must keep its idempotency key.
+export function patiently(send, seconds) {
+  const giveUpAt = Date.now() + seconds * 1000;
+  let res = send();
+  for (let attempt = 0; (res.status === 0 || res.status >= 500) && Date.now() < giveUpAt; attempt++) {
+    sleep(Math.min(0.2 * 2 ** attempt, 3) * (0.5 + Math.random() / 2));
+    res = send();
+  }
+  return res;
+}
+
 // Sends all buyers through the waiting room and returns once everyone may buy.
 export function admitAll(saleId, tokens) {
   const requests = (method, path) => tokens.map((token, i) => [

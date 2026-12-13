@@ -4,10 +4,13 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
-import { BASE_URL, buyerIp, createLiveSale, registerBuyers } from './lib/api.js';
+import { BASE_URL, buyerIp, createLiveSale, patiently, registerBuyers } from './lib/api.js';
 
 const STOCK = Number(__ENV.STOCK || 100);
 const BUYERS = Number(__ENV.BUYERS || 500);
+
+// How long a buyer keeps trying when something is broken. The failure tests in scripts/chaos.ps1 use more.
+const PATIENCE = Number(__ENV.PATIENCE_SECONDS || 15);
 
 const bought = new Counter('purchases_accepted');
 const soldOut = new Counter('buyers_sold_out');
@@ -18,9 +21,9 @@ const admissionWait = new Trend('admission_wait', true);
 http.setResponseCallback(http.expectedStatuses(200, 201, 202, 409));
 
 export const options = {
-  setupTimeout: '3m',
+  setupTimeout: '5m',
   scenarios: {
-    crowd: { executor: 'per-vu-iterations', vus: BUYERS, iterations: 1, maxDuration: '3m' },
+    crowd: { executor: 'per-vu-iterations', vus: BUYERS, iterations: 1, maxDuration: '5m' },
   },
   thresholds: {
     purchases_accepted: [`count==${Math.min(STOCK, BUYERS)}`],
@@ -41,11 +44,11 @@ export default function ({ tokens, saleId }) {
   const sale = `${BASE_URL}/api/sales/${saleId}`;
 
   const joinedAt = Date.now();
-  let res = http.post(`${sale}/queue`, null, { headers });
+  let res = patiently(() => http.post(`${sale}/queue`, null, { headers }), PATIENCE);
   // Stop waiting when the drop sells out, as a real buyer would.
   while (res.status === 200 && res.json('state') !== 'ADMITTED' && !res.json('soldOut')) {
     sleep(1);
-    res = http.get(`${sale}/queue/status`, { headers });
+    res = patiently(() => http.get(`${sale}/queue/status`, { headers }), PATIENCE);
   }
   if (!check(res, { 'queue answered': (r) => r.status === 200 })) {
     unexpected.add(1);
@@ -57,7 +60,8 @@ export default function ({ tokens, saleId }) {
   }
   admissionWait.add(Date.now() - joinedAt);
 
-  res = http.post(`${sale}/purchase`, null, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() } });
+  const purchase = { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() } };
+  res = patiently(() => http.post(`${sale}/purchase`, null, purchase), PATIENCE);
   if (res.status === 409 && res.json('code') === 'SOLD_OUT') {
     soldOut.add(1);
     return;
@@ -73,18 +77,17 @@ export default function ({ tokens, saleId }) {
     unexpected.add(1);
     return;
   }
-  res = http.post(`${BASE_URL}/api/orders/${order.id}/pay`, null, {
-    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
-  });
+  const payment = { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() } };
+  res = patiently(() => http.post(`${BASE_URL}/api/orders/${order.id}/pay`, null, payment), PATIENCE);
   if (check(res, { 'order paid': (r) => r.status === 200 && r.json('orderStatus') === 'PAID' })) paid.add(1);
   else unexpected.add(1);
 }
 
 // The worker creates the order a moment after the purchase was accepted.
 function findOrder(headers) {
-  for (let i = 0; i < 30; i++) {
-    const orders = http.get(`${BASE_URL}/api/orders/me`, { headers }).json();
-    if (orders.length > 0) return orders[0];
+  for (let i = 0; i < PATIENCE * 2; i++) {
+    const res = http.get(`${BASE_URL}/api/orders/me`, { headers });
+    if (res.status === 200 && res.json().length > 0) return res.json()[0];
     sleep(0.5);
   }
   return undefined;
