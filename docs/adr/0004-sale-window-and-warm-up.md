@@ -22,7 +22,7 @@ loading it at the wrong time would put sold units back on sale.
   would leave it open past its end.
 - **Reloading a lost sale at full stock:** sells every unit a second time.
 - **Reloading total stock minus the orders in Postgres:** better, but it misses reservations whose orders are not
-  written yet. It needs an admin decision, so it belongs with the reconciliation work in Phase 8.
+  written yet. The stock check reports the sale instead (ADR 0015), and an admin can start the drop over.
 
 ## Consequences
 

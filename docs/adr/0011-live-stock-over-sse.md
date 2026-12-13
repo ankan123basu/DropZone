@@ -28,8 +28,8 @@ Everyone on the drop page watches the stock fall. If each browser polled every h
 ## Consequences
 
 - The number on screen can be half a second old. It is only a display: the reserve script decides who gets a pair.
-- Browsers allow six HTTP/1.1 connections per host, so many open tabs would block each other. Nginx should use HTTP/2.
-- Nginx must not buffer this path (Phase 7).
+- Browsers allow six HTTP/1.1 connections per host, so many open tabs would block each other. HTTP/2 solves it, but browsers use it only over HTTPS (ADR 0014).
+- Nginx must not buffer this path, or updates would arrive late and in lumps.
 
 ## Failure modes
 

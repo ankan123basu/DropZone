@@ -5,26 +5,26 @@ the token from login as `Authorization: Bearer <token>`.
 
 All paths are under `/api`, except the operations endpoints. Errors use RFC 7807 Problem Details with a stable error code.
 
-| Method | Path | Access | Purpose | Status |
-|---|---|---|---|---|
-| POST | `/auth/register` | Public | Create an account and get an access token | Done |
-| POST | `/auth/login` | Public | Get an access token | Done |
-| GET | `/sales` | Public | Live and upcoming sales | Done |
-| GET | `/sales/{id}` | Public | Sale details | Done |
-| GET | `/sales/{id}/stream` | Public | Live stock: `stock` events with `{stock, status}` | Done |
-| POST | `/sales/{id}/queue` | User | Join the waiting room; safe to repeat | Done |
-| GET | `/sales/{id}/queue/status` | User | `WAITING` with a position, or `ADMITTED` with an end time | Done |
-| POST | `/sales/{id}/purchase` | User | Reserve a unit; needs an admission and `Idempotency-Key` | Done |
-| GET | `/orders/me` | User | My newest 50 orders | Done |
-| GET | `/orders/{id}` | User | Order details | Done |
-| POST | `/orders/{id}/pay` | User | Mock payment; needs `Idempotency-Key` | Done |
-| POST | `/admin/products` | Admin | Create a product | Done |
-| POST | `/admin/sales` | Admin | Create a sale | Done |
-| POST | `/admin/sales/{id}/reset` | Admin | Close a started sale and open an identical one 30 seconds later; returns the new sale | Done |
-| GET | `/admin/reconciliation` | Admin | Checks now whether stock and orders of each sale add up. Takes up to a second if one does not | Done |
-| GET | `/admin/stats` | Admin | Stock, queue, reservations and orders of the newest 20 sales | Done |
-| POST | `/naive/sales/{id}/purchase` | `naive` profile only | Deliberately broken purchase for the load-test comparison | Done |
-| GET | `/naive/sales/{id}/result` | `naive` profile only | Stock, orders and oversold count after a load test | Done |
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Create an account and get an access token |
+| POST | `/auth/login` | Public | Get an access token |
+| GET | `/sales` | Public | Live and upcoming sales |
+| GET | `/sales/{id}` | Public | Sale details |
+| GET | `/sales/{id}/stream` | Public | Live stock: `stock` events with `{stock, status}` |
+| POST | `/sales/{id}/queue` | User | Join the waiting room; safe to repeat |
+| GET | `/sales/{id}/queue/status` | User | `WAITING` with a position, or `ADMITTED` with an end time |
+| POST | `/sales/{id}/purchase` | User | Reserve a unit; needs an admission and `Idempotency-Key` |
+| GET | `/orders/me` | User | My newest 50 orders |
+| GET | `/orders/{id}` | User | Order details |
+| POST | `/orders/{id}/pay` | User | Mock payment; needs `Idempotency-Key` |
+| POST | `/admin/products` | Admin | Create a product |
+| POST | `/admin/sales` | Admin | Create a sale |
+| POST | `/admin/sales/{id}/reset` | Admin | Close a started sale and open an identical one 30 seconds later; returns the new sale |
+| GET | `/admin/reconciliation` | Admin | Checks now whether stock and orders of each sale add up. Takes up to a second if one does not |
+| GET | `/admin/stats` | Admin | Stock, queue, reservations and orders of the newest 20 sales |
+| POST | `/naive/sales/{id}/purchase` | `naive` profile only | Deliberately broken purchase for the load-test comparison |
+| GET | `/naive/sales/{id}/result` | `naive` profile only | Stock, orders and oversold count after a load test |
 
 Operations: `/actuator/health`, `/actuator/prometheus`.
 

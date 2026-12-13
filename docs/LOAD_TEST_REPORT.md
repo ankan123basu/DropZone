@@ -21,7 +21,7 @@ host with Spring Boot's default pool of 10 database connections, Postgres 16 in 
 and k6 2.4.0 on the same machine. Because the load generator shares the CPU with the app, treat the latencies as
 rough. The oversell counts are the point of this test.
 
-**Reproduce it:** start the services (see the [README](../README.md#run-locally)), then from `backend/` run:
+**Reproduce it:** start the services (see the [README](../README.md#develop)), then from `backend/` run:
 
 ```powershell
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev,naive"
@@ -62,7 +62,7 @@ reservations. It did not oversell, but 91 units were held for buyers who had bee
 
 ### With login and rate limits
 
-The same rush after Phase 3. Each of the 500 buyers has an account, a token and an IP address of their own, and every
+The same rush after login and rate limits were added. Each of the 500 buyers has an account, a token and an IP address of their own, and every
 rate limit is active. The latencies cover only the purchase requests.
 
 | Run | Accepted | Rejected | Oversold | Errors | p50 | p95 | p99 |
@@ -87,7 +87,7 @@ docker run --rm -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://host.docke
 
 ### With Kafka and Postgres orders
 
-The rush after Phase 4, with the API and the worker as separate processes. Every accepted purchase now waits for Kafka's
+The rush after Kafka and the worker were added, with the API and the worker as separate processes. Every accepted purchase now waits for Kafka's
 acknowledgement, and the worker writes the orders.
 
 | Run | Accepted | Orders in Postgres | Oversold | Errors | p50 | p95 | p99 |
@@ -197,7 +197,7 @@ Everything shares one laptop and no real network is involved. The numbers show h
 reach in production. The runs followed each other on a warm system.
 
 **Reproduce it:** set `TRACING_SAMPLE_RATE=0.01` in `.env` and start the complete system (see the
-[README](../README.md#run-the-complete-system)). Then, from the repo root:
+[README](../README.md#run-locally)). Then, from the repo root:
 
 ```powershell
 docker run --rm --network dropzone_default -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://nginx -e RATE=2000 -e STOCK=1000 grafana/k6:2.4.0 run /load-tests/scripts/spike-purchase.js
@@ -239,3 +239,21 @@ worker after 15 seconds instead of 45. Time from the first to the last of the 1,
 
 **Reproduce it:** start the complete system, then run `.\scripts\chaos.ps1 -Kill worker`. For two workers, add
 `--scale worker=2` to the `docker compose ... up` command.
+
+## 7. The first rush after a start
+
+**13 Dec 2026.** While recording the demo, the first drop on a freshly started system felt slow, so the same test ran
+twice in a row. 1,500 buyers queued for 1,000 pairs, 100 per second were admitted, and every request was traced.
+
+| Run | Sold and paid | Oversold | Purchase p50 | p95 | Slowest |
+|---|---|---|---|---|---|
+| Just started | 1,000 | **0** | 1,698 ms | 3,231 ms | 5,146 ms |
+| A few minutes later | 1,000 | **0** | 49 ms | 166 ms | 276 ms |
+
+Java starts by interpreting its code and compiles the busy parts while it runs. In the first run that work competed with
+the buyers for the CPU, and all three API instances were at their limit. The result stayed correct, only slow.
+
+The times come from the Nginx log. The laptop also recorded the screen, so compare the two runs and not the exact values.
+Before a real drop, new instances should get some practice traffic first.
+
+![Grafana: the slow first rush and the fast second one](images/grafana.png)

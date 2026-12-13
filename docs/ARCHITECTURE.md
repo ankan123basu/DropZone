@@ -1,23 +1,48 @@
 # Architecture
 
-> This describes the intended design. Sections are updated as each phase is built;
-> see [PROGRESS.md](PROGRESS.md) for what exists today.
+How DropZone is built, and why it neither oversells nor loses a purchase. The reasons behind each choice are in the
+[decision records](adr/README.md).
 
-## Roles
+## The system
+
+```mermaid
+flowchart TB
+    B[Browser] --> N[Nginx]
+    N --> F[Website]
+    N --> A["API x3"]
+
+    A -- "reserve, queue, rate limits" --> R[(Redis)]
+    A -- "orders, payments" --> P[(PostgreSQL)]
+    A -- "reservations.created" --> K[[Kafka]]
+
+    K --> W[Worker]
+    W -- "create and expire orders" --> P
+    W -- "admit buyers, return stock" --> R
+    W -- "orders.events" --> K
+
+    M[Prometheus and Grafana] -. metrics .-> A
+    M -. metrics .-> W
+```
 
 One backend image runs in two roles, selected by `APP_ROLE`:
 
-- **api**: serves HTTP, reserves stock in Redis and publishes reservation events.
-- **worker**: runs the Kafka consumers, outbox relay and scheduled jobs.
-- **all**: both in one process, for local development.
+| Role | Does |
+|---|---|
+| `api` | Serves HTTP, reserves stock in Redis, publishes reservations, streams live stock |
+| `worker` | Creates orders, sends outbox events, and runs all scheduled jobs |
+| `all` | Both in one process, for local development |
 
-Keeping them separate lets the API scale for spikes while order processing proceeds at its own pace.
+The API can be scaled for a spike while orders are written at a steady pace. Several workers can run at once too: Kafka
+shares the messages out, and the jobs lock their rows or are safe to repeat.
 
-## Waiting room
+**Who owns the truth:** Redis decides whether a pair can be sold. PostgreSQL decides whether an order exists and is paid.
+Kafka carries the decision from the first to the second.
+
+## 1. Waiting room
 
 ```mermaid
 sequenceDiagram
-    actor U as User
+    actor U as Buyer
     participant A as API
     participant R as Redis
     participant W as Worker
@@ -25,17 +50,22 @@ sequenceDiagram
     U->>A: POST /sales/{id}/queue
     A->>R: add to the queue, read the position
     loop every second
-        W->>R: move the next 100 users to "admitted"
+        W->>R: admit the next 100 buyers
         U->>A: GET /sales/{id}/queue/status
     end
     A-->>U: ADMITTED for 2 minutes
 ```
 
-## Purchase flow
+A crowd that arrives at once becomes 100 buyers per second. Admission belongs to the account, so it cannot be passed on.
+See [ADR 0010](adr/0010-waiting-room.md).
+
+## 2. Purchase
+
+This path uses Redis and Kafka only, so a spike of buyers cannot exhaust the database.
 
 ```mermaid
 sequenceDiagram
-    actor U as User
+    actor U as Buyer
     participant A as API
     participant R as Redis
     participant K as Kafka
@@ -43,48 +73,146 @@ sequenceDiagram
     participant P as PostgreSQL
 
     U->>A: POST /sales/{id}/purchase (Idempotency-Key)
-    A->>R: rate limit check
-    A->>R: reserve_stock.lua (atomic, includes the admission)
+    A->>R: rate limits
+    A->>R: reserve_stock.lua
     alt rejected
         R-->>A: SOLD_OUT, LIMIT_REACHED, NOT_ADMITTED or SALE_NOT_ACTIVE
         A-->>U: Problem Details error
     else reserved
-        R-->>A: reservationId
+        R-->>A: reservation ID
         A->>K: ReservationCreated
-        alt publish fails
-            A->>R: release_stock.lua (only if unclaimed)
-            A-->>U: 503
-        else acknowledged
-            A-->>U: 202 Accepted, PENDING
+        alt Kafka does not confirm
+            A->>R: release_stock.lua, only if unclaimed
+            A-->>U: 503, safe to retry with the same key
+        else confirmed
+            A-->>U: 202 Accepted
             K->>W: ReservationCreated
             W->>R: claim_reservation.lua
-            W->>P: order + outbox row (one transaction)
-            W->>K: OrderCreated (outbox relay)
+            W->>P: order and outbox event in one transaction
         end
     end
 ```
 
-## Order lifecycle
+1. **The script is atomic.** Redis runs it from start to finish with nothing in between. It checks the sale window, the
+   limit, the stock and the admission, then takes one unit. Two buyers can never get the same one.
+   [ADR 0002](adr/0002-atomic-reservation-in-redis-lua.md)
+2. **A retry is safe.** The same `Idempotency-Key` returns the same reservation.
+   [ADR 0003](adr/0003-idempotency-and-lost-replies.md)
+3. **Claim or release, never both.** If Kafka does not confirm in time, the event may still have arrived. Whoever
+   reaches Redis first wins: the worker creates the order, or the API puts the unit back on sale.
+   [ADR 0008](adr/0008-reservation-claims-and-retries.md)
+
+## 3. Payment and expiry
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING_PAYMENT: reservation consumed
-    PENDING_PAYMENT --> PAID: payment succeeds
-    PENDING_PAYMENT --> EXPIRED: not paid within RESERVATION_TTL
-    PENDING_PAYMENT --> CANCELLED
+    [*] --> PENDING_PAYMENT: worker creates the order
+    PENDING_PAYMENT --> PAID: buyer pays
+    PENDING_PAYMENT --> EXPIRED: not paid within 10 minutes
+    [*] --> CANCELLED: event could not be processed
     PAID --> [*]
-    EXPIRED --> [*]: stock released to Redis
-    CANCELLED --> [*]
+    EXPIRED --> [*]: unit goes back on sale
+    CANCELLED --> [*]: unit goes back on sale
 ```
 
-Paying and expiring lock the same row, so an order can never be both. An expired order returns its unit through an
-`OrderExpired` event. See [ADR 0009](adr/0009-payment-and-expiry.md).
+Paying and expiring lock the same row, so an order can never be both. See [ADR 0009](adr/0009-payment-and-expiry.md).
+
+## 4. Events after a database change
+
+An order and its event must both be saved, or neither. PostgreSQL and Kafka have no common transaction, so the event is
+first saved as a row in the same transaction as the order. This is the transactional outbox. Here an unpaid order returns
+its unit:
+
+```mermaid
+sequenceDiagram
+    participant J as Expiry job
+    participant P as PostgreSQL
+    participant O as Outbox relay
+    participant K as Kafka
+    participant C as Release consumer
+    participant R as Redis
+
+    J->>P: order EXPIRED and OrderExpired event, one transaction
+    O->>P: read unsent events
+    O->>K: OrderExpired
+    O->>P: mark as sent
+    K->>C: OrderExpired
+    C->>R: release_stock.lua, at most once per reservation
+```
+
+A crash between sending and marking sends the event twice. The release script remembers released reservations and
+ignores the second one. See [ADR 0007](adr/0007-direct-publish-and-outbox.md).
+
+## What guarantees what
+
+| Promise | Kept by |
+|---|---|
+| Never oversell | One atomic Lua script takes the unit. Claim and release exclude each other |
+| One pair per person | The same script counts pairs per buyer |
+| A retry never buys twice | Idempotency key in Redis, and `UNIQUE (reservation_id)` in PostgreSQL |
+| A retry never pays twice | Row lock, `UNIQUE (order_id)` and `UNIQUE (idempotency_key)` on payments |
+| An accepted purchase becomes an order | 202 only after Kafka has confirmed. Offsets are committed after the work is done |
+| An unpaid unit returns exactly once | Outbox event, and a set of released reservations |
+| Mistakes are noticed | The stock check compares Redis and PostgreSQL every minute |
+
+## Data
+
+```mermaid
+erDiagram
+    products ||--o{ sales : "is sold in"
+    sales ||--o{ orders : has
+    users ||--o{ orders : places
+    orders ||--o| payments : "is paid by"
+
+    sales {
+        uuid id PK
+        int total_stock
+        int per_user_limit
+        timestamptz starts_at
+        timestamptz ends_at
+    }
+    orders {
+        uuid id PK
+        uuid reservation_id UK
+        bigint amount_paise
+        varchar status
+    }
+    payments {
+        uuid id PK
+        uuid order_id UK
+        varchar idempotency_key UK
+    }
+    outbox_events {
+        uuid id PK
+        varchar event_type
+        jsonb payload
+        timestamptz published_at
+    }
+```
+
+**Redis keys.** The braces keep all keys of one sale on the same node of a Redis Cluster, which the scripts need.
+
+| Key | Content |
+|---|---|
+| `sale:{id}:config` | Start, end and limit per person |
+| `sale:{id}:stock` | Units left |
+| `sale:{id}:user:{userId}` | Units this buyer has |
+| `sale:{id}:idem:{userId}:{key}` | Reservation made with this idempotency key, for 24 hours |
+| `sale:{id}:inflight` | Reservations that no worker has claimed yet |
+| `sale:{id}:released` | Reservations whose unit went back on sale |
+| `sale:{id}:queue`, `sale:{id}:admitted` | Waiting room |
+| `rl:*` | Rate limits |
+
+**Kafka topics.** `reservations.created` (6 partitions, key: reservation) and `orders.events` (6 partitions, key: order).
+Each has a dead-letter topic ending in `.DLT`.
 
 ## Watching it run
 
 - **Grafana** shows the crowd: attempts by result, stock, response times, and work waiting for the worker.
 - **Jaeger** shows one purchase: every step from the HTTP request to the last Kafka event.
 - **Logs** are JSON in Docker. Search for the `X-Request-Id` of a response to find its lines in every service.
+
+![Trace of one purchase](images/trace.png)
 
 The reasons are in [ADR 0013](adr/0013-observability.md).
 
@@ -106,7 +234,7 @@ gets an unexpected answer, and the [stock check](adr/0015-reconciliation.md) is 
 | API instance | Very little | Nginx uses the others. Interrupted requests are repeated with the same idempotency key |
 | PostgreSQL | Orders and payments wait | Buying does not need Postgres. The worker tries again until it is back |
 
-Other failures, covered by automated tests or tried by hand in Phase 4:
+Other failures, covered by automated tests:
 
 | Failure | What happens |
 |---|---|

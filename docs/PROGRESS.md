@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 8 complete; 9, Docs and polish, is next · **Deadline:** 24 Dec 2026
+**Current phase:** all complete · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -107,12 +107,12 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 9: Docs and polish (Wed 23 – Thu 24 Dec)
 
-- [ ] Final README
-- [ ] `ARCHITECTURE.md` with diagrams
-- [ ] ADRs complete
-- [ ] `API.md`
-- [ ] Demo GIF and screenshots
-- [ ] Code cleanup and final full test run
+- [x] Final README
+- [x] `ARCHITECTURE.md` with diagrams, guarantees and data model
+- [x] ADRs complete (15)
+- [x] `API.md`
+- [x] Demo GIF and Grafana screenshot
+- [x] Code cleanup: empty placeholder files and outdated notes removed
 
 ## Deferred work
 
@@ -121,6 +121,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - HTTP/2 needs HTTPS, so it comes with the production setup (ADR 0014).
 - The two rate limits cost six Redis calls per purchase. One script for both would free API capacity.
 - `soak.js` has not been written.
+- New API instances are slow until Java has warmed up (load test report, section 7). Send practice traffic before a drop.
 
 ## Differences from CLAUDE.md
 
