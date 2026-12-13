@@ -26,7 +26,7 @@ export function OrdersPage() {
       <ul className="mt-8 space-y-5">
         {orders.data?.map((order) => (
           <li key={order.id}>
-            <Link href={`/orders/${order.id}`} className="pressable grid items-center gap-x-6 gap-y-1 border-3 border-ink border-l-[20px] bg-paper p-4 sm:grid-cols-[2fr_1fr_1fr_1.2fr]" style={{ borderLeftColor: dropLook(order.productName).color }}>
+            <Link href={`/orders/${order.id}`} className="pressable grid items-center gap-x-6 gap-y-1 border-3 border-ink p-4 drop-edge sm:grid-cols-[2fr_1fr_1fr_1.2fr]" style={{ '--edge': dropLook(order.productName).color } as React.CSSProperties}>
               <span className="text-xl font-bold">{order.productName}</span>
               <span>{price(order.amountPaise)}</span>
               <span>{dateTime(order.createdAt)}</span>

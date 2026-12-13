@@ -11,7 +11,7 @@ function axisTop(max: number) {
 
 const rate = (value: number) => Math.round(value).toLocaleString('en-IN');
 
-export function RateChart({ samples }: { samples: Sample[] }) {
+export function RateChart({ samples, color }: { samples: Sample[]; color: string }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const peak = Math.max(0, ...samples.map((s) => s.perSecond));
   const top = axisTop(peak);
@@ -46,7 +46,7 @@ export function RateChart({ samples }: { samples: Sample[] }) {
             return (
               <rect
                 key={sample.at} x={(i + offset) * 10 + 1} width="8" y={HEIGHT - 1 - height} height={height}
-                fill="var(--page)" stroke="black" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity={hovered === null || hovered === i + offset ? 1 : 0.5}
+                fill={color} stroke="black" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity={hovered === null || hovered === i + offset ? 1 : 0.5}
               />
             );
           })}

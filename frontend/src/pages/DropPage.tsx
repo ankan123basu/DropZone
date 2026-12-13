@@ -6,7 +6,7 @@ import { Shelf } from '../components/Shelf.tsx';
 import { Sneaker } from '../components/Sneaker.tsx';
 import { Loading } from '../components/ui.tsx';
 import { useStockStream } from '../hooks/useStockStream.ts';
-import { usePageColor } from '../hooks/usePageColor.ts';
+import { useDropColor } from '../hooks/useDropColor.ts';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dropLook } from '../lib/boxes.ts';
 import { price } from '../lib/format.ts';
@@ -16,7 +16,7 @@ export function DropPage({ saleId }: { saleId: string }) {
   const live = useStockStream(sale.data?.id);
   useTitle(sale.data?.product.name);
 
-  usePageColor(sale.data && dropLook(sale.data.product.name).color);
+  useDropColor(sale.data && dropLook(sale.data.product.name).color);
 
   if (sale.isPending) return <Loading />;
   if (!sale.data) return <LoadError error={sale.error} what="drop" />;

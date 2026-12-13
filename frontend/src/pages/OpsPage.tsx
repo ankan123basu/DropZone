@@ -6,7 +6,6 @@ import { RateChart } from '../components/RateChart.tsx';
 import { Shelf } from '../components/Shelf.tsx';
 import { Card, ErrorNote, Loading } from '../components/ui.tsx';
 import { useRate } from '../hooks/useRate.ts';
-import { usePageColor } from '../hooks/usePageColor.ts';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dropLook } from '../lib/boxes.ts';
 import { dateTime } from '../lib/format.ts';
@@ -21,16 +20,14 @@ export function OpsPage() {
   const sale = stats.data?.sales.find((s) => s.saleId === chosen) ?? stats.data?.sales[0];
   const samples = useRate(sale?.saleId, sale?.reserved, stats.data && Date.parse(stats.data.at));
 
-  usePageColor(sale && dropLook(sale.productName).color);
-
   if (stats.isPending) return <Loading />;
   if (!stats.data) return <ErrorNote error={stats.error} onPage />;
   if (!sale) return <p className="py-16 text-lg">No drops in the last hour. The dashboard starts when there is one.</p>;
 
   return (
-    <div className="pt-6">
+    <div className="pt-2">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h1 className="display text-4xl sm:text-6xl">{sale.productName}</h1>
+        <h1 className="display text-4xl sm:text-5xl">{sale.productName}</h1>
         <label className="flex items-center gap-3">
           <span className="font-bold">Drop</span>
           <select
@@ -46,19 +43,19 @@ export function OpsPage() {
       </div>
       {stats.isError && <div className="mt-4"><ErrorNote error={new Error('No new numbers are arriving. These are the last ones.')} onPage /></div>}
 
-      <div className="mt-8"><Shelf productName={sale.productName} totalStock={sale.totalStock} stock={sale.stock} wide /></div>
-
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[2fr_1fr]">
-        <Card><RateChart samples={samples} /></Card>
-        <Card><OrderBar orders={sale.orders} /></Card>
-      </div>
-
-      <dl className="mt-8 grid grid-cols-2 gap-4 sm:gap-8 lg:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
         <Figure label="Waiting in line" value={sale.waiting} />
         <Figure label="Allowed to buy now" value={sale.admitted} />
         <Figure label="Reserved, order not written yet" value={sale.inFlight} />
         <Figure label="Events waiting to be sent" value={stats.data.outboxPending} />
       </dl>
+
+      <div className="mt-8"><Shelf productName={sale.productName} totalStock={sale.totalStock} stock={sale.stock} wide /></div>
+
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[2fr_1fr]">
+        <Card><RateChart samples={samples} color={dropLook(sale.productName).color} /></Card>
+        <Card><OrderBar orders={sale.orders} /></Card>
+      </div>
     </div>
   );
 }
@@ -67,7 +64,7 @@ function Figure({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col-reverse justify-end border-3 border-ink bg-paper p-4 shadow-small">
       <dt className="mt-2">{label}</dt>
-      <dd className="display text-4xl sm:text-5xl">{value.toLocaleString('en-IN')}</dd>
+      <dd className="display text-4xl">{value.toLocaleString('en-IN')}</dd>
     </div>
   );
 }

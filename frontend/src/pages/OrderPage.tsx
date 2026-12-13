@@ -6,7 +6,6 @@ import type { Order } from '../api/types.ts';
 import { LoadError } from '../components/NotFound.tsx';
 import { Button, Card, ErrorNote, Loading } from '../components/ui.tsx';
 import { useNow } from '../hooks/useNow.ts';
-import { usePageColor } from '../hooks/usePageColor.ts';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dropLook } from '../lib/boxes.ts';
 import { dateTime, duration, pairs, price } from '../lib/format.ts';
@@ -21,8 +20,6 @@ export function OrderPage({ orderId }: { orderId: string }) {
     refetchInterval: ({ state }) => (state.data?.status === 'PENDING_PAYMENT' ? 3000 : false),
   });
 
-  usePageColor(order.data && dropLook(order.data.productName).color);
-
   if (order.isPending) return <Loading />;
   if (!order.data) return <LoadError error={order.error} what="order" />;
   const { productName, quantity, amountPaise, createdAt, saleId } = order.data;
@@ -31,6 +28,7 @@ export function OrderPage({ orderId }: { orderId: string }) {
     <div className="mx-auto max-w-xl pt-6">
       <h1 className="display text-4xl sm:text-5xl">{productName}</h1>
       <Card className="mt-6">
+        <div className="-mx-5 -mt-5 mb-5 h-6 border-b-3 border-ink sm:-mx-7 sm:-mt-7 sm:mb-6" style={{ background: dropLook(productName).color }} />
         <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-b-3 border-ink pb-6 text-lg">
           <dt className="text-soft">Quantity</dt><dd>{pairs(quantity)}</dd>
           <dt className="text-soft">Total</dt><dd>{price(amountPaise)}</dd>

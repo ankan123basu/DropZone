@@ -6,11 +6,13 @@ import { Sneaker } from '../components/Sneaker.tsx';
 import { BUTTON, ErrorNote, Loading } from '../components/ui.tsx';
 import { useNow } from '../hooks/useNow.ts';
 import { useStockStream } from '../hooks/useStockStream.ts';
-import { usePageColor } from '../hooks/usePageColor.ts';
+import { useDropColor } from '../hooks/useDropColor.ts';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dropLook } from '../lib/boxes.ts';
 import { duration, price } from '../lib/format.ts';
 import { Link } from '../lib/router.tsx';
+
+const INTRO = 'Limited sneakers. Join the line, get your turn, buy your pair.';
 
 export function HomePage() {
   useTitle(undefined);
@@ -29,7 +31,8 @@ export function HomePage() {
     return (
       <div className="py-16">
         <h1 className="display text-5xl sm:text-6xl">No drops right now</h1>
-        <p className="mt-4 text-lg">New drops appear here on their own, so you can leave this page open.</p>
+        <p className="mt-6 text-xl">{INTRO}</p>
+        <p className="mt-2 text-lg">New drops appear here on their own, so you can leave this page open.</p>
       </div>
     );
   }
@@ -37,6 +40,7 @@ export function HomePage() {
 
   return (
     <>
+      <p className="mb-5 text-xl font-bold">{INTRO}</p>
       <Featured sale={featured} now={now} />
       {others.length > 0 && (
         <section className="mt-16">
@@ -44,7 +48,7 @@ export function HomePage() {
           <ul className="mt-6 space-y-5">
             {others.map((sale) => (
               <li key={sale.id}>
-                <Link href={`/drops/${sale.id}`} className="pressable flex flex-wrap items-center gap-x-5 gap-y-1 border-3 border-ink p-4" style={{ background: dropLook(sale.product.name).color }}>
+                <Link href={`/drops/${sale.id}`} className="pressable flex flex-wrap items-center gap-x-5 gap-y-1 border-3 border-ink p-4 drop-edge" style={{ '--edge': dropLook(sale.product.name).color } as React.CSSProperties}>
                   <span className="text-xl font-bold">{sale.product.name}</span>
                   <span>{price(sale.product.pricePaise)}</span>
                   <span className="ml-auto font-bold">
@@ -63,7 +67,7 @@ export function HomePage() {
 function Featured({ sale, now }: { sale: Sale; now: number }) {
   const live = useStockStream(sale.id);
   const opensIn = Date.parse(sale.startsAt) - now;
-  usePageColor(dropLook(sale.product.name).color);
+  useDropColor(dropLook(sale.product.name).color);
   return (
     <section className="grid grid-cols-1 items-center gap-x-12 gap-y-6 pt-2 lg:grid-cols-[5fr_6fr]">
       <Sneaker product={sale.product} className="lg:order-2" />

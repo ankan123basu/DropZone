@@ -28,7 +28,7 @@ function Stage({ product, className }: { product: Product; className: string }) 
     setWanted(false);
     setReady(false);
   }, []);
-  const { shoe } = dropLook(product.name);
+  const { shoe, color } = dropLook(product.name);
 
   // The page comes first. On the day of a drop, the shoe must not compete with the Buy button for the connection.
   useEffect(() => {
@@ -44,7 +44,10 @@ function Stage({ product, className }: { product: Product; className: string }) 
   }, []);
 
   return (
-    <div ref={box} className={`relative aspect-[3/2] ${className}`} role="group" aria-label={`Picture of ${product.name}`}>
+    <div
+      ref={box} className={`relative aspect-[3/2] border-3 border-ink shadow-hard ${className}`} style={{ background: color }}
+      role="group" aria-label={`Picture of ${product.name}`}
+    >
       {!ready && <div className="absolute inset-0 p-[6%]"><ShoeDrawing version={shoe} /></div>}
       {wanted && (
         // pan-y: sideways turns the shoe, up and down still scrolls the page
@@ -59,9 +62,12 @@ function Stage({ product, className }: { product: Product; className: string }) 
       {ready && (
         <button
           type="button" onClick={() => setTurning(!turning)}
-          className="pressable absolute right-0 bottom-0 min-h-11 border-3 border-ink bg-paper px-3 font-bold"
+          aria-label={turning ? 'Stop turning' : 'Turn the shoe'} title={turning ? 'Stop turning' : 'Turn the shoe'}
+          className="absolute right-2 bottom-2 grid size-11 place-items-center hover:bg-paper"
         >
-          {turning ? 'Stop turning' : 'Turn the shoe'}
+          <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+            {turning ? <path d="M4 3h4v14H4zM12 3h4v14h-4z" /> : <path d="M5 2l13 8-13 8z" />}
+          </svg>
         </button>
       )}
     </div>

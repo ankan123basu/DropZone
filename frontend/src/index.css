@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* Neobrutalism: flat colour, thick black outlines, hard shadows. Each drop floods the whole page with its own colour. */
+/* Neobrutalism: flat colour, thick black outlines, hard shadows. Each drop has its own strong colour, used behind the shoe
+   and on the boxes. The page around it only gets a pale tint of it, so that the shoe and the buttons stand out. */
 @theme {
   --color-ink: #000;
   --color-paper: #fff;
   --color-soft: #222;
-  --color-idle: #d9d2f5;
   --color-go: #2fe36d;
   --color-wait: #ffd02e;
   --color-stop: #ff5a4f;
@@ -21,8 +21,8 @@
 
 @layer base {
   html {
-    /* Set by usePageColor */
-    background: var(--page, var(--color-idle));
+    /* --drop is set by useDropColor */
+    background: color-mix(in oklab, var(--drop, #e6e1f0) 24%, white);
     color: var(--color-ink);
     scrollbar-color: #000 transparent;
   }
@@ -51,6 +51,12 @@
   letter-spacing: -0.05em;
   /* A long product name must not widen the page on a phone. */
   overflow-wrap: anywhere;
+}
+
+/* A strip in the colour of the drop on the left of a row. Set --edge to the colour. */
+@utility drop-edge {
+  padding-left: 36px;
+  background: linear-gradient(90deg, var(--edge) 18px, #000 18px 21px, #fff 21px);
 }
 
 /* Sinks into its own shadow when pressed */
