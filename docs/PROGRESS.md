@@ -123,7 +123,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - `soak.js` has not been written.
 - New API instances are slow until Java has warmed up (load test report, section 7). Send practice traffic before a drop.
 
-## Differences from CLAUDE.md
+## Differences from the original plan
 
 - An index on `orders(user_id, created_at)`, which the data model does not list.
 - One chaos script with a parameter instead of one script per failure. It also covers Postgres and the API.

@@ -22,7 +22,7 @@ how long they take and where work piles up. For a single purchase we must be abl
 
 ## Alternatives considered
 
-- **logstash-logback-encoder**, as CLAUDE.md planned: Spring Boot can now write the same format by itself.
+- **logstash-logback-encoder**, as first planned: Spring Boot can now write the same format by itself.
 - **The OpenTelemetry Java agent:** traces more, including SQL, but it is another file to ship and hides what happens.
 - **Spring Boot's OpenTelemetry starter:** would also push all metrics, which Prometheus already collects.
 
