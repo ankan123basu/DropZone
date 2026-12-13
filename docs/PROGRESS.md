@@ -109,10 +109,12 @@ Update this file after every feature: tick the box and add one line on what was 
 
 - [x] Final README
 - [x] `ARCHITECTURE.md` with diagrams, guarantees and data model
-- [x] ADRs complete (15)
+- [x] ADRs complete (16)
 - [x] `API.md`
 - [x] Demo GIF and Grafana screenshot
 - [x] Code cleanup: empty placeholder files and outdated notes removed
+- [x] Redesign: flat colours and hard outlines, each drop with its own page colour
+- [x] A 3D shoe on the home and drop pages, with a drawing as fallback ([ADR 0016](adr/0016-3d-shoe.md))
 
 ## Deferred work
 
@@ -125,6 +127,7 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Differences from the original plan
 
+- A bright neobrutalist website instead of the dark look, with three.js and React Three Fiber for a 3D shoe (ADR 0016).
 - An index on `orders(user_id, created_at)`, which the data model does not list.
 - One chaos script with a parameter instead of one script per failure. It also covers Postgres and the API.
 - JSON logs come from Spring Boot itself, so there is no logstash-logback-encoder and no `logback-spring.xml`.

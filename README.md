@@ -108,7 +108,7 @@ Why nothing is lost, and one known limit, are in [Failure scenarios](docs/ARCHIT
 | Security | Spring Security, JWT, Bucket4j rate limiting |
 | Observability | Micrometer, Prometheus, Grafana, OpenTelemetry, Jaeger |
 | Testing | JUnit 5, Testcontainers, k6 |
-| Frontend | React, Vite, TypeScript, Tailwind CSS |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, three.js |
 | Infrastructure | Docker Compose, Nginx, GitHub Actions |
 
 ## Run locally
@@ -212,3 +212,6 @@ What I would do next if this had to serve a real drop:
 ## License
 
 [MIT](LICENSE)
+
+The 3D shoe is [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe)
+by Shopify, compressed for this site, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
