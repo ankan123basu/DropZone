@@ -113,7 +113,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] `API.md`
 - [x] Demo GIF and Grafana screenshot
 - [x] Code cleanup: empty placeholder files and outdated notes removed
-- [x] Redesign: flat colours and hard outlines, each drop with its own page colour
+- [x] Redesign: hard outlines and shadows, each drop with its own colour. Softened after a review, because it was too bright
 - [x] A 3D shoe on the home and drop pages, with a drawing as fallback ([ADR 0016](adr/0016-3d-shoe.md))
 
 ## Deferred work
