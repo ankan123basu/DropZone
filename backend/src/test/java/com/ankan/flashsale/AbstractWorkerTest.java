@@ -27,6 +27,8 @@ import org.springframework.test.context.TestPropertySource;
         "dropzone.role=all",
         "dropzone.sale.lifecycle-interval=PT1H",
         "dropzone.outbox.relay-interval=PT1H",
+        "dropzone.outbox.cleanup-interval=PT1H",
+        "dropzone.reconciliation.interval=PT1H",
         "dropzone.order.expiry-interval=PT1H",
         "dropzone.waiting-room.interval=PT1H",
         "dropzone.metrics.refresh-interval=PT1H",

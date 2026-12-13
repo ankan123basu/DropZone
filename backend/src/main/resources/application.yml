@@ -174,3 +174,9 @@ dropzone:
   outbox:
     # The longest an order event waits before it is sent to Kafka
     relay-interval: ${OUTBOX_RELAY_INTERVAL:PT0.5S}
+    # How long sent events are kept, to look into problems
+    retention: ${OUTBOX_RETENTION:P7D}
+    cleanup-interval: ${OUTBOX_CLEANUP_INTERVAL:PT1H}
+  reconciliation:
+    # How often Redis and Postgres are compared. An alarm needs two runs in a row.
+    interval: ${RECONCILIATION_INTERVAL:PT1M}

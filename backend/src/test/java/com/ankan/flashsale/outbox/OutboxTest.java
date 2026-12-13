@@ -25,6 +25,7 @@ import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,6 +40,12 @@ class OutboxTest extends AbstractWorkerTest {
 
     @Autowired
     private OutboxRelay relay;
+
+    @Autowired
+    private OutboxCleanupJob cleanup;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     @Autowired
     private EventCodec codec;
@@ -134,6 +141,30 @@ class OutboxTest extends AbstractWorkerTest {
 
         relay.run();
         assertThat(theEvent().getPublishedAt()).isNotNull();
+    }
+
+    @Test
+    void theCleanupDeletesOnlyOldSentEvents() {
+        transaction.executeWithoutResult(status -> addEvent());
+        ageEvents();
+        cleanup.run();
+        assertThat(events.findByAggregateId(aggregateId)).as("old but never sent").hasSize(1);
+
+        relay.run();
+        cleanup.run();
+        assertThat(events.findByAggregateId(aggregateId)).as("sent just now").hasSize(1);
+
+        ageEvents();
+        cleanup.run();
+        assertThat(events.findByAggregateId(aggregateId)).isEmpty();
+    }
+
+    /** Moves all dates of the event eight days back. One that was not sent stays unsent. */
+    private void ageEvents() {
+        jdbc.sql("""
+                UPDATE outbox_events SET created_at = created_at - INTERVAL '8 days',
+                                         published_at = published_at - INTERVAL '8 days'
+                WHERE aggregate_id = ?""").param(aggregateId).update();
     }
 
     private void addEvent() {
