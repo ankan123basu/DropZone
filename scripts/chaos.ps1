@@ -6,7 +6,7 @@
     Simulated buyers queue, buy and pay. Once a fifth of the pairs is sold, the chosen container is killed without
     warning, and started again later. At the end every pair must be sold and paid, and stock and orders must add up.
 
-    Needs the complete system (see "Run the complete system" in the README). Run it from any folder:
+    Needs the complete system (see "Run locally" in the README). Run it from any folder:
         .\scripts\chaos.ps1 -Kill kafka
         .\scripts\chaos.ps1 -Kill all
 
