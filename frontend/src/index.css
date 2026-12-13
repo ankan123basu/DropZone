@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
-/* A dark stockroom. The only light surface is the label, where the buyer acts. */
+/* Neobrutalism: flat colour, thick black outlines, hard shadows. Each drop floods the whole page with its own colour. */
 @theme {
-  --color-room: #23162b;
-  --color-wall: #2f2039;
-  --color-shelf: #56405f;
-  --color-dust: #b9a6c4;
-  --color-paper: #f5f1ea;
-  --color-ink: #23162b;
-  --color-soft-ink: #675a6e;
-  --color-box: #f2762e;
-  --color-go: #8fe3c0;
-  --color-stop: #ff8f8f;
-  --color-stop-ink: #a8232f;
+  --color-ink: #000;
+  --color-paper: #fff;
+  --color-soft: #222;
+  --color-idle: #d9d2f5;
+  --color-go: #2fe36d;
+  --color-wait: #ffd02e;
+  --color-stop: #ff5a4f;
+  --color-stop-ink: #b3001b;
 
   /* DIN, the lettering of shoebox labels. Every system here has a cut of it or something close. */
   --font-sans: Bahnschrift, "DIN Alternate", "Avenir Next", Roboto, system-ui, sans-serif;
-  --font-display: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --font-display: "Arial Black", "Archivo Black", Roboto, system-ui, sans-serif;
+
+  --shadow-hard: 8px 8px 0 #000;
+  --shadow-small: 4px 4px 0 #000;
 }
 
 @layer base {
   html {
-    background: var(--color-room);
-    color: var(--color-paper);
-    scrollbar-color: var(--color-shelf) var(--color-room);
+    /* Set by usePageColor */
+    background: var(--page, var(--color-idle));
+    color: var(--color-ink);
+    scrollbar-color: #000 transparent;
   }
 
   body {
@@ -32,9 +33,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The gap shows the page between the black outline of an element and this one. */
   :focus-visible {
-    outline: 3px solid var(--color-go);
-    outline-offset: 3px;
+    outline: 4px solid #000;
+    outline-offset: 4px;
   }
 
   button:not(:disabled) {
@@ -44,15 +46,31 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-stretch: 75%;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 0.95;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.05em;
+  /* A long product name must not widen the page on a phone. */
+  overflow-wrap: anywhere;
 }
 
-/* On the paper label, mint would be invisible. */
-.label :focus-visible {
-  outline-color: var(--color-ink);
+/* Sinks into its own shadow when pressed */
+@utility pressable {
+  box-shadow: var(--shadow-small);
+  transition: translate 80ms, box-shadow 80ms;
+
+  &:hover:not(:disabled) {
+    translate: 2px 2px;
+    box-shadow: 2px 2px 0 #000;
+  }
+
+  &:active:not(:disabled) {
+    translate: 4px 4px;
+    box-shadow: 0 0 0 #000;
+  }
+
+  &:disabled {
+    box-shadow: none;
+  }
 }
 
 .unit {
@@ -65,7 +83,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .unit {
+  .unit,
+  .pressable {
     transition: none;
   }
 }

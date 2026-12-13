@@ -18,5 +18,5 @@ export function NotFound({ what = 'page' }: { what?: 'page' | 'drop' | 'order' }
 /** For a page whose content could not be loaded. A malformed ID in the link gives a 400. */
 export function LoadError({ error, what }: { error: unknown; what: 'drop' | 'order' }) {
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <NotFound what={what} />;
-  return <div className="py-16"><ErrorNote error={error} onDark /></div>;
+  return <div className="py-16"><ErrorNote error={error} onPage /></div>;
 }

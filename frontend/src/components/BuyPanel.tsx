@@ -8,7 +8,7 @@ import { duration } from '../lib/format.ts';
 import { isUnresolved, markResolved, runOnce } from '../lib/purchaseKeys.ts';
 import { Link, loginPath, navigate } from '../lib/router.tsx';
 import { useSession } from '../lib/session.ts';
-import { Button, ErrorNote, Label } from './ui.tsx';
+import { BUTTON, Button, Card, ErrorNote } from './ui.tsx';
 
 /** The backend opens the queue when it loads the sale, one minute before the start. */
 const QUEUE_OPENS_BEFORE_MS = 60_000;
@@ -187,16 +187,16 @@ export function BuyPanel({ sale, live }: { sale: Sale; live: StockUpdate | null 
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Label className="mt-6">
-      <h2 className="display text-5xl">{title}</h2>
+    <Card className="mt-6">
+      <h2 className="display text-4xl">{title}</h2>
       <div className="mt-4 space-y-5 text-lg">{children}</div>
-    </Label>
+    </Card>
   );
 }
 
 function ActionLink({ href, children }: { href: string; children: string }) {
   return (
-    <Link href={href} className="flex min-h-12 items-center justify-center rounded-sm bg-ink px-5 text-xl font-bold text-paper hover:bg-wall">
+    <Link href={href} className={`${BUTTON} w-full bg-go`}>
       {children}
     </Link>
   );

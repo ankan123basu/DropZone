@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { Header } from './components/Header.tsx';
+import { Footer, Header } from './components/Header.tsx';
 import { NotFound } from './components/NotFound.tsx';
 import { loginPath, navigate, usePath } from './lib/router.tsx';
 import { useSession } from './lib/session.ts';
@@ -14,10 +14,11 @@ import { OrdersPage } from './pages/OrdersPage.tsx';
 export function App() {
   const path = usePath();
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">{page(path)}</main>
-    </>
+      <main className="mx-auto w-full max-w-6xl grow px-4 pt-4 pb-20 sm:px-6">{page(path)}</main>
+      <Footer />
+    </div>
   );
 }
 

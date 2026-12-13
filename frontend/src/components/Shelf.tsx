@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { boxColor, boxesLeft, leavingOrder, planShelf } from '../lib/boxes.ts';
+import { boxesLeft, dropLook, leavingOrder, planShelf } from '../lib/boxes.ts';
 import { pairs } from '../lib/format.ts';
 
 interface Props {
@@ -19,31 +19,31 @@ export const Shelf = memo(function Shelf({ productName, totalStock, stock, wide 
   const rows = Math.ceil(plan.boxes / plan.columns);
 
   return (
-    <figure>
+    <figure className="border-3 border-ink bg-paper p-4 shadow-hard sm:p-5">
       <div
         role="img"
         aria-label={stock === null ? 'Stock is loading' : `${stock} of ${pairs(totalStock)} left`}
         className={stock === null ? 'opacity-40' : ''}
-        style={{ '--box': boxColor(productName) } as React.CSSProperties}
+        style={{ '--box': dropLook(productName).color } as React.CSSProperties}
       >
         {Array.from({ length: rows }, (_, row) => (
           <div
             key={row}
-            className="grid gap-x-[0.9%] border-b-[3px] border-shelf pt-2"
+            className="grid gap-x-[0.9%] border-b-3 border-ink pt-2"
             style={{ gridTemplateColumns: `repeat(${plan.columns}, minmax(0, 1fr))` }}
           >
             {order.slice(row * plan.columns, (row + 1) * plan.columns).map((rank, i) => (
               <div key={i} className="unit" data-sold={rank >= left}>
-                <div className="mx-[-3%] aspect-[6/1] rounded-[1px] bg-[color-mix(in_oklab,var(--box),white_32%)]" />
-                <div className="aspect-[2/1] bg-(--box)" />
+                <div className="mx-[-4%] aspect-[6/1] border border-ink bg-paper sm:border-[1.5px]" />
+                <div className="aspect-[2/1] border-x border-ink bg-(--box) sm:border-x-[1.5px]" />
               </div>
             ))}
           </div>
         ))}
       </div>
-      <figcaption className="mt-3 text-dust">
+      <figcaption className="mt-4 text-lg">
         {stock === null ? 'Checking the shelf…' : (
-          <><strong className="text-paper">{stock.toLocaleString('en-IN')}</strong> of {pairs(totalStock)} left</>
+          <><strong className="display text-3xl">{stock.toLocaleString('en-IN')}</strong> of {pairs(totalStock)} left</>
         )}
         {plan.pairsPerBox > 1 && `. Each box stands for ${pairs(plan.pairsPerBox)}.`}
       </figcaption>

@@ -2,15 +2,25 @@
 
 const MAX_BOXES = 200;
 
-/** The colour of a drop's boxes. The demo shoes have their own; every other name always gets the same one. */
-const COLORS = ['#f2762e', '#f4c542', '#8ccbea', '#ef8da4'];
+/**
+ * The colour of a drop's page and boxes, and which version of the 3D shoe stands out against it. The demo shoes have
+ * their own; every other name always gets the same one.
+ */
+const LOOKS = [
+  { color: '#ff7a33', shoe: 'street' },
+  { color: '#ffd02e', shoe: 'midnight' },
+  { color: '#6cc5ff', shoe: 'beach' },
+  { color: '#ff9bbd', shoe: 'midnight' },
+] as const;
 const NAMED: [string, number][] = [['ember', 0], ['volt', 1], ['glacier', 2]];
 
-export function boxColor(productName: string): string {
+export type ShoeVersion = (typeof LOOKS)[number]['shoe'];
+
+export function dropLook(productName: string): { color: string; shoe: ShoeVersion } {
   const name = productName.toLowerCase();
   const index = NAMED.find(([word]) => name.includes(word))?.[1]
-    ?? [...name].reduce((hash, char) => (hash * 31 + char.codePointAt(0)!) >>> 0, 7) % COLORS.length;
-  return COLORS[index]!;
+    ?? [...name].reduce((hash, char) => (hash * 31 + char.codePointAt(0)!) >>> 0, 7) % LOOKS.length;
+  return LOOKS[index]!;
 }
 
 export interface ShelfPlan {

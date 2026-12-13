@@ -4,9 +4,11 @@ import { api } from '../api/endpoints.ts';
 import { ApiError } from '../api/errors.ts';
 import type { Order } from '../api/types.ts';
 import { LoadError } from '../components/NotFound.tsx';
-import { Button, ErrorNote, Label, Loading } from '../components/ui.tsx';
+import { Button, Card, ErrorNote, Loading } from '../components/ui.tsx';
 import { useNow } from '../hooks/useNow.ts';
+import { usePageColor } from '../hooks/usePageColor.ts';
 import { useTitle } from '../hooks/useTitle.ts';
+import { dropLook } from '../lib/boxes.ts';
 import { dateTime, duration, pairs, price } from '../lib/format.ts';
 import { runOnce } from '../lib/purchaseKeys.ts';
 import { Link } from '../lib/router.tsx';
@@ -19,22 +21,24 @@ export function OrderPage({ orderId }: { orderId: string }) {
     refetchInterval: ({ state }) => (state.data?.status === 'PENDING_PAYMENT' ? 3000 : false),
   });
 
+  usePageColor(order.data && dropLook(order.data.productName).color);
+
   if (order.isPending) return <Loading />;
   if (!order.data) return <LoadError error={order.error} what="order" />;
   const { productName, quantity, amountPaise, createdAt, saleId } = order.data;
 
   return (
     <div className="mx-auto max-w-xl pt-6">
-      <h1 className="display text-5xl sm:text-6xl">{productName}</h1>
-      <Label className="mt-6">
-        <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-b-2 border-ink/15 pb-6 text-lg">
-          <dt className="text-soft-ink">Quantity</dt><dd>{pairs(quantity)}</dd>
-          <dt className="text-soft-ink">Total</dt><dd>{price(amountPaise)}</dd>
-          <dt className="text-soft-ink">Ordered</dt><dd>{dateTime(createdAt)}</dd>
+      <h1 className="display text-4xl sm:text-5xl">{productName}</h1>
+      <Card className="mt-6">
+        <dl className="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-b-3 border-ink pb-6 text-lg">
+          <dt className="text-soft">Quantity</dt><dd>{pairs(quantity)}</dd>
+          <dt className="text-soft">Total</dt><dd>{price(amountPaise)}</dd>
+          <dt className="text-soft">Ordered</dt><dd>{dateTime(createdAt)}</dd>
         </dl>
         <Payment order={order.data} />
-      </Label>
-      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+      </Card>
+      <p className="mt-8 flex flex-wrap font-bold gap-x-6 gap-y-2">
         <Link href="/orders" className="underline">All my orders</Link>
         <Link href={`/drops/${saleId}`} className="underline">Back to the drop</Link>
       </p>
@@ -74,13 +78,13 @@ function Payment({ order }: { order: Order }) {
     <div className="space-y-5">
       <div>
         <p className="text-lg">Your pair is held for another</p>
-        <p className="display mt-1 text-7xl" role="timer">{duration(left)}</p>
+        <p className="display mt-1 text-6xl" role="timer">{duration(left)}</p>
       </div>
       <ErrorNote error={error} />
       <Button className="w-full text-xl" onClick={() => pay.mutate()} disabled={pay.isPending}>
         {pay.isPending ? 'Paying…' : `Pay ${price(order.amountPaise)}`}
       </Button>
-      <p className="text-soft-ink">Demo payment. No card is needed and no money is taken.</p>
+      <p className="text-soft">Demo payment. No card is needed and no money is taken.</p>
     </div>
   );
 }
@@ -88,7 +92,7 @@ function Payment({ order }: { order: Order }) {
 function Outcome({ title, children }: { title: string; children: string }) {
   return (
     <div role="status">
-      <h2 className="display text-5xl">{title}</h2>
+      <h2 className={`display w-fit border-3 border-ink px-3 py-2 text-4xl ${title === 'Paid' ? 'bg-go' : 'bg-paper'}`}>{title}</h2>
       <p className="mt-3 text-lg">{children}</p>
     </div>
   );

@@ -23,7 +23,7 @@ export function RateChart({ samples }: { samples: Sample[] }) {
     <figure>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="text-xl font-bold">Pairs reserved per second</span>
-        <span className="text-dust">
+        <span>
           {shown
             ? `${rate(shown.perSecond)} per second at ${new Date(shown.at).toLocaleTimeString('en-IN')}`
             : `Highest in the last minute: ${rate(peak)}`}
@@ -38,7 +38,7 @@ export function RateChart({ samples }: { samples: Sample[] }) {
           {[0, 0.5, 1].map((line) => (
             <line
               key={line} x1="0" x2={SLOTS * 10} y1={1 + line * (HEIGHT - 2)} y2={1 + line * (HEIGHT - 2)}
-              stroke="var(--color-shelf)" strokeWidth="1" vectorEffect="non-scaling-stroke"
+              stroke="#bbb" strokeWidth="1" vectorEffect="non-scaling-stroke"
             />
           ))}
           {samples.map((sample, i) => {
@@ -46,7 +46,7 @@ export function RateChart({ samples }: { samples: Sample[] }) {
             return (
               <rect
                 key={sample.at} x={(i + offset) * 10 + 1} width="8" y={HEIGHT - 1 - height} height={height}
-                fill="var(--color-box)" opacity={hovered === null || hovered === i + offset ? 1 : 0.5}
+                fill="var(--page)" stroke="black" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity={hovered === null || hovered === i + offset ? 1 : 0.5}
               />
             );
           })}
@@ -55,11 +55,11 @@ export function RateChart({ samples }: { samples: Sample[] }) {
             <rect key={i} x={i * 10} width="10" height={HEIGHT} fill="transparent" onMouseEnter={() => setHovered(i)} />
           ))}
         </svg>
-        <div className="flex w-10 flex-col justify-between text-sm leading-none text-dust" aria-hidden="true">
+        <div className="flex w-10 flex-col justify-between text-sm leading-none" aria-hidden="true">
           <span>{rate(top)}</span><span>{rate(top / 2)}</span><span>0</span>
         </div>
       </div>
-      <div className="mt-1 flex justify-between pr-12 text-sm text-dust" aria-hidden="true"><span>1 minute ago</span><span>Now</span></div>
+      <div className="mt-1 flex justify-between pr-12 text-sm" aria-hidden="true"><span>1 minute ago</span><span>Now</span></div>
     </figure>
   );
 }

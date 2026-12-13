@@ -5,7 +5,7 @@ import { api } from '../api/endpoints.ts';
 import { ApiError } from '../api/errors.ts';
 import type { SaleStats } from '../api/types.ts';
 import { StockCheck } from '../components/StockCheck.tsx';
-import { Button, ErrorNote, Field, Label, Loading } from '../components/ui.tsx';
+import { Button, Card, ErrorNote, Field, Loading } from '../components/ui.tsx';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dateTime, pairs, parsePrice } from '../lib/format.ts';
 import { Link } from '../lib/router.tsx';
@@ -15,15 +15,15 @@ export function AdminPage() {
   return (
     <div className="grid grid-cols-1 gap-12 pt-6 lg:grid-cols-2">
       <section>
-        <h1 className="display mb-6 text-5xl">New drop</h1>
+        <h1 className="display mb-6 text-4xl">New drop</h1>
         <NewDrop />
       </section>
       <section>
-        <h2 className="display mb-6 text-5xl">Recent drops</h2>
+        <h2 className="display mb-6 text-4xl">Recent drops</h2>
         <RecentDrops />
       </section>
       <section className="lg:col-span-2">
-        <h2 className="display mb-6 text-5xl">Stock check</h2>
+        <h2 className="display mb-6 text-4xl">Stock check</h2>
         <StockCheck />
       </section>
     </div>
@@ -75,7 +75,7 @@ function NewDrop() {
   const fieldError = (name: string) => fieldErrors.find((e) => e.field === name)?.message;
 
   return (
-    <Label>
+    <Card>
       <form onSubmit={onSubmit} className="space-y-5">
         <Field label="Shoe name" name="name" required maxLength={200} error={fieldError('name')} />
         <Field label="Description (optional)" name="description" maxLength={5000} error={fieldError('description')} />
@@ -95,21 +95,21 @@ function NewDrop() {
           </p>
         )}
       </form>
-    </Label>
+    </Card>
   );
 }
 
 function RecentDrops() {
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: 5000 });
   if (stats.isPending) return <Loading />;
-  if (!stats.data) return <ErrorNote error={stats.error} onDark />;
-  if (stats.data.sales.length === 0) return <p className="text-lg text-dust">No drops yet. Create one with the form.</p>;
+  if (!stats.data) return <ErrorNote error={stats.error} onPage />;
+  if (stats.data.sales.length === 0) return <p className="text-lg">No drops yet. Create one with the form.</p>;
   return (
     <>
-      <p className="mb-4 text-dust">
+      <p className="mb-4">
         Starting over closes a drop and opens an identical one 30 seconds later. Its orders stay as they are.
       </p>
-      <ul>{stats.data.sales.map((sale) => <RecentDrop key={sale.saleId} sale={sale} />)}</ul>
+      <ul className="space-y-4">{stats.data.sales.map((sale) => <RecentDrop key={sale.saleId} sale={sale} />)}</ul>
     </>
   );
 }
@@ -125,23 +125,23 @@ function RecentDrop({ sale }: { sale: SaleStats }) {
   const status = { SCHEDULED: `Opens ${dateTime(sale.startsAt)}`, LIVE: 'Open', ENDED: 'Over' }[sale.status];
 
   return (
-    <li className="border-t-2 border-wall py-4">
+    <li className="border-3 border-ink bg-paper p-4 shadow-small">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="mr-auto">
           <Link href={`/drops/${sale.saleId}`} className="text-xl font-bold underline-offset-4 hover:underline">{sale.productName}</Link>
-          <p className="text-dust">{status}, {sale.stock === null ? pairs(sale.totalStock) : `${sale.stock} of ${pairs(sale.totalStock)} left`}</p>
+          <p>{status}, {sale.stock === null ? pairs(sale.totalStock) : `${sale.stock} of ${pairs(sale.totalStock)} left`}</p>
         </div>
         {sale.status !== 'SCHEDULED' && !asking && (
-          <Button tone="quiet" onClick={() => setAsking(true)} disabled={reset.isPending}>Start over</Button>
+          <Button tone="plain" onClick={() => setAsking(true)} disabled={reset.isPending}>Start over</Button>
         )}
         {asking && (
           <>
-            <Button tone="box" onClick={() => reset.mutate()} disabled={reset.isPending} autoFocus>Close it and start over</Button>
-            <Button tone="quiet" onClick={() => setAsking(false)}>Keep it</Button>
+            <Button tone="stop" onClick={() => reset.mutate()} disabled={reset.isPending} autoFocus>Close it and start over</Button>
+            <Button tone="plain" onClick={() => setAsking(false)}>Keep it</Button>
           </>
         )}
       </div>
-      <ErrorNote error={reset.error} onDark />
+      <ErrorNote error={reset.error} />
       {reset.data && (
         <p role="status" className="mt-2">
           Started over. <Link href={`/drops/${reset.data.id}`} className="font-bold underline">View the new drop</Link>

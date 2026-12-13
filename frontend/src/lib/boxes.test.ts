@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxColor, boxesLeft, leavingOrder, planShelf } from './boxes.ts';
+import { boxesLeft, dropLook, leavingOrder, planShelf } from './boxes.ts';
 
 test('draws one box per pair until there would be too many', () => {
   assert.deepEqual(planShelf(50), { boxes: 50, pairsPerBox: 1, columns: 10 });
@@ -21,7 +21,7 @@ test('every box leaves exactly once', () => {
   assert.deepEqual(order, leavingOrder(167));
 });
 
-test('a product keeps its colour', () => {
-  assert.equal(boxColor('DropZone Ember'), '#f2762e');
-  assert.equal(boxColor('Some shoe'), boxColor('Some shoe'));
+test('a product keeps its look', () => {
+  assert.equal(dropLook('DropZone Ember').color, '#ff7a33');
+  assert.deepEqual(dropLook('Some shoe'), dropLook('Some shoe'));
 });

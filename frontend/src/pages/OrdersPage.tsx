@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/endpoints.ts';
-import { ErrorNote, Loading } from '../components/ui.tsx';
+import { ErrorNote, Loading, Tag } from '../components/ui.tsx';
 import { useTitle } from '../hooks/useTitle.ts';
+import { dropLook } from '../lib/boxes.ts';
 import { dateTime, price } from '../lib/format.ts';
 import { ORDER_STATUS } from '../lib/orderStatus.ts';
 import { Link } from '../lib/router.tsx';
@@ -14,24 +15,24 @@ export function OrdersPage() {
 
   return (
     <div className="pt-6">
-      <h1 className="display text-5xl sm:text-6xl">My orders</h1>
+      <h1 className="display text-4xl sm:text-5xl">My orders</h1>
       {orders.isPending && <Loading />}
-      {!orders.data && <ErrorNote error={orders.error} onDark />}
+      {!orders.data && <ErrorNote error={orders.error} onPage />}
       {orders.data?.length === 0 && (
-        <p className="mt-6 text-lg text-dust">
-          Nothing here yet. <Link href="/" className="font-bold text-paper underline">See the drops</Link>
+        <p className="mt-6 text-lg">
+          Nothing here yet. <Link href="/" className="font-bold underline">See the drops</Link>
         </p>
       )}
-      <ul className="mt-8">
+      <ul className="mt-8 space-y-5">
         {orders.data?.map((order) => (
-          <li key={order.id} className="border-t-2 border-wall">
-            <Link href={`/orders/${order.id}`} className="grid gap-x-6 gap-y-1 py-4 hover:bg-wall sm:grid-cols-[2fr_1fr_1fr_1fr]">
+          <li key={order.id}>
+            <Link href={`/orders/${order.id}`} className="pressable grid items-center gap-x-6 gap-y-1 border-3 border-ink border-l-[20px] bg-paper p-4 sm:grid-cols-[2fr_1fr_1fr_1.2fr]" style={{ borderLeftColor: dropLook(order.productName).color }}>
               <span className="text-xl font-bold">{order.productName}</span>
               <span>{price(order.amountPaise)}</span>
-              <span className="text-dust">{dateTime(order.createdAt)}</span>
-              <span className={order.status === 'PAID' ? 'text-go' : order.status === 'PENDING_PAYMENT' ? 'font-bold' : 'text-dust'}>
+              <span>{dateTime(order.createdAt)}</span>
+              <Tag tone={order.status === 'PAID' ? 'go' : order.status === 'PENDING_PAYMENT' ? 'wait' : 'plain'}>
                 {ORDER_STATUS[order.status]}
-              </span>
+              </Tag>
             </Link>
           </li>
         ))}

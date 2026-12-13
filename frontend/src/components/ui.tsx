@@ -2,25 +2,31 @@ import type { ComponentProps, ReactNode } from 'react';
 import { ApiError } from '../api/errors.ts';
 
 const TONES = {
-  ink: 'bg-ink text-paper hover:bg-wall',
-  go: 'bg-go text-ink hover:bg-white',
-  box: 'bg-box text-ink hover:bg-white',
-  quiet: 'bg-transparent text-inherit shadow-[inset_0_0_0_2px_currentColor] hover:bg-white/10',
+  go: 'bg-go',
+  plain: 'bg-paper',
+  stop: 'bg-stop',
 } as const;
 
-export function Button({ tone = 'ink', className = '', ...props }: ComponentProps<'button'> & { tone?: keyof typeof TONES }) {
+export const BUTTON = 'pressable inline-flex min-h-12 items-center justify-center border-3 border-ink px-5 text-lg font-bold text-ink';
+
+export function Button({ tone = 'go', className = '', ...props }: ComponentProps<'button'> & { tone?: keyof typeof TONES }) {
   return (
     <button
       type="button"
-      className={`min-h-12 rounded-sm px-5 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${className}`}
+      className={`${BUTTON} disabled:cursor-not-allowed disabled:bg-[#ddd] disabled:text-[#555] ${TONES[tone]} ${className}`}
       {...props}
     />
   );
 }
 
-/** The light label of a shoebox. Everything the buyer has to read or press is on one of these. */
-export function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`label rounded-sm bg-paper p-6 text-ink sm:p-8 ${className}`}>{children}</section>;
+/** Everything that the visitor has to read or press lies on one of these. */
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <section className={`border-3 border-ink bg-paper p-5 shadow-hard sm:p-7 ${className}`}>{children}</section>;
+}
+
+export function Tag({ tone = 'plain', children }: { tone?: 'go' | 'wait' | 'stop' | 'plain'; children: ReactNode }) {
+  const color = { go: 'bg-go', wait: 'bg-wait', stop: 'bg-stop', plain: 'bg-paper' }[tone];
+  return <span className={`inline-block w-fit border-2 border-ink px-2 font-bold text-ink ${color}`}>{children}</span>;
 }
 
 export function Field({ label, hint, error, ...props }: ComponentProps<'input'> & { label: string; hint?: string; error?: string }) {
@@ -29,22 +35,22 @@ export function Field({ label, hint, error, ...props }: ComponentProps<'input'> 
     <label className="block">
       <span className="font-bold">{label}</span>
       <input
-        className="mt-1 block min-h-12 w-full rounded-sm bg-white px-3 text-lg text-ink shadow-[inset_0_0_0_2px_var(--color-soft-ink)] aria-invalid:shadow-[inset_0_0_0_2px_var(--color-stop-ink)]"
+        className="mt-1 block min-h-12 w-full border-3 border-ink bg-paper px-3 text-lg text-ink focus:bg-[#fff6cf] aria-invalid:border-stop-ink"
         aria-invalid={error ? true : undefined}
         {...props}
       />
-      {note && <span className={`mt-1 block text-sm ${error ? 'text-stop-ink' : 'text-soft-ink'}`}>{note}</span>}
+      {note && <span className={`mt-1 block text-sm ${error ? 'font-bold text-stop-ink' : 'text-soft'}`}>{note}</span>}
     </label>
   );
 }
 
-/** On a label by default. Use onDark for an error on the page background. */
-export function ErrorNote({ error, onDark = false }: { error: unknown; onDark?: boolean }) {
+/** On a card by default. Use onPage for an error directly on the coloured page, where red text would be hard to read. */
+export function ErrorNote({ error, onPage = false }: { error: unknown; onPage?: boolean }) {
   if (!error) return null;
   const message = error instanceof Error ? error.message : 'Something went wrong.';
   const wait = error instanceof ApiError && error.retryAfterSeconds;
   return (
-    <p role="alert" className={`font-bold ${onDark ? 'text-stop' : 'text-stop-ink'}`}>
+    <p role="alert" className={`font-bold text-stop-ink ${onPage ? 'mt-4 w-fit border-3 border-ink bg-paper px-4 py-2' : ''}`}>
       {message}
       {wait ? ` Try again in ${wait} ${wait === 1 ? 'second' : 'seconds'}.` : ''}
     </p>
@@ -52,5 +58,5 @@ export function ErrorNote({ error, onDark = false }: { error: unknown; onDark?: 
 }
 
 export function Loading({ children = 'Loading…' }: { children?: ReactNode }) {
-  return <p role="status" className="py-16 text-lg text-dust">{children}</p>;
+  return <p role="status" className="py-16 text-lg font-bold">{children}</p>;
 }
