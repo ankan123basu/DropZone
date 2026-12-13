@@ -101,7 +101,7 @@ Update this file after every feature: tick the box and add one line on what was 
 - [x] The crash tests found a missing index on `orders.user_id` (V2 migration) and a slow worker restart
 - [x] Sent outbox events are deleted after a week
 - [x] Multi-arch Docker workflow pushing to GHCR, after the tests have passed
-- [ ] Optional: deployment. To be decided after Phase 9
+- Optional deployment: skipped (13 Dec). The demo GIF and the two-command local run show the project instead
 
 *Done when:* chaos runs end with reconciliation passing.
 
