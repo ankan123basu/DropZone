@@ -13,3 +13,6 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0006](0006-rate-limiting.md) | Rate limits per user and per IP | Accepted |
 | [0007](0007-direct-publish-and-outbox.md) | Publish directly on the hot path, use an outbox for database changes | Accepted |
 | [0008](0008-reservation-claims-and-retries.md) | Claim each reservation once, and retry by kind of failure | Accepted |
+| [0009](0009-payment-and-expiry.md) | One row lock decides between paying and expiring | Accepted |
+| [0010](0010-waiting-room.md) | A waiting room that admits users, not tokens | Accepted |
+| [0011](0011-live-stock-over-sse.md) | Live stock over server-sent events | Accepted |

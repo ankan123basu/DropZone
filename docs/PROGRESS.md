@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 4 complete; 5, Payment, expiry, waiting room and SSE, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 5 complete; 6, Frontend, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -62,11 +62,12 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 5: Payment, expiry, waiting room, SSE (Thu 17 – Fri 18 Dec)
 
-- [ ] Mock payment
-- [ ] Expiry job and release consumer
-- [ ] Waiting room and admission scheduler
-- [ ] SSE stock stream
-- [ ] Demo drop scheduler
+- [x] Mock payment. A retry gets the same payment ([ADR 0009](adr/0009-payment-and-expiry.md))
+- [x] Expiry job and release consumer. In a live run, 100 unpaid orders returned exactly 100 units
+- [x] Waiting room and admission scheduler, 100 users per second ([ADR 0010](adr/0010-waiting-room.md))
+- [x] SSE stock stream. 1,000 viewers of one sale share its Redis reads ([ADR 0011](adr/0011-live-stock-over-sse.md))
+- [x] Demo drop scheduler (`demo` profile). One drop per ten minutes, however many workers run
+- [x] k6 `waiting-room.js`: join, wait, buy, pay
 
 *Done when:* the expiry test passes and the waiting room admits users in batches.
 
@@ -117,8 +118,14 @@ Update this file after every feature: tick the box and add one line on what was 
 - The worker loads sales into Redis, so a sale cannot open while every worker is down. Run two in production.
 - `/actuator/prometheus` needs no login, so that Prometheus can read it. Nginx must not expose `/actuator` (Phase 7).
 
+- `POST /admin/sales/{id}/reset` and `GET /admin/stats` belong to no phase. The admin and ops pages need them (Phase 6).
+- Nginx must not buffer `/api/sales/*/stream`, and should serve HTTP/2 (Phase 7).
+- Queue status polling has no rate limit. Nginx can add one (Phase 7).
+
 ## Differences from CLAUDE.md
 
+- Waiting room: `sale:{id}:queue` and `sale:{id}:admitted` instead of `queue:{saleId}` and one `admit:` key per user.
+  Admission belongs to the logged-in user, so there is no separate token to send (ADR 0010).
 - Redis: a `sale:{id}:config` hash with the sale window and limit replaces `sale:{id}:status` (ADR 0004).
 - Redis: idempotency keys are `sale:{id}:idem:{userId}:{key}` instead of `idem:{key}` (ADR 0003).
 - Redis: `sale:{id}:released` instead of `released:{saleId}`, plus a new `sale:{id}:inflight`, so that all keys of a sale

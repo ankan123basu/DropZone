@@ -115,6 +115,26 @@ wrong along the way, and what it changed, is in [ADR 0008](adr/0008-reservation-
 
 To repeat a failure run, add `-e PAUSE_SECONDS=6` to the k6 command and stop the component during that pause.
 
-## 4. DropZone under sustained spike load
+## 4. The waiting room
+
+**13 Dec 2026.** 500 buyers join the queue at the same moment. Each waits to be admitted, buys, finds the order and pays.
+The API and the worker are separate processes, and 100 users are admitted per second.
+
+| Pairs | Bought | Orders paid | Oversold | Unexpected errors |
+|---|---|---|---|---|
+| 100 | 100 | 100 | **0** | 0 |
+| 100 | 100 | 100 | **0** | 0 |
+| 500 | 500 | 500 | **0** | 0 |
+
+In the run with 500 pairs, the worker admitted five batches of 100, one second apart. Buyers waited 3.2 seconds at the
+median and 5.6 at most, which includes their one-second polling. The crowd of 500 became a steady 100 per second.
+
+The plain rush from section 2 was repeated with the buyers admitted beforehand: three runs, each with exactly 100
+orders. In another run nobody paid within a limit of 15 seconds. All 100 orders expired and all 100 pairs went back on
+sale, once each.
+
+To repeat it, use the command from section 2 with `waiting-room.js`. Add `-e STOCK=500` to see all the batches.
+
+## 5. DropZone under sustained spike load
 
 Phase 7.

@@ -13,6 +13,24 @@ One backend image runs in two roles, selected by `APP_ROLE`:
 
 Keeping them separate lets the API scale for spikes while order processing proceeds at its own pace.
 
+## Waiting room
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as API
+    participant R as Redis
+    participant W as Worker
+
+    U->>A: POST /sales/{id}/queue
+    A->>R: add to the queue, read the position
+    loop every second
+        W->>R: move the next 100 users to "admitted"
+        U->>A: GET /sales/{id}/queue/status
+    end
+    A-->>U: ADMITTED for 2 minutes
+```
+
 ## Purchase flow
 
 ```mermaid
@@ -25,10 +43,10 @@ sequenceDiagram
     participant P as PostgreSQL
 
     U->>A: POST /sales/{id}/purchase (Idempotency-Key)
-    A->>R: rate limit and admission token check
-    A->>R: reserve_stock.lua (atomic)
+    A->>R: rate limit check
+    A->>R: reserve_stock.lua (atomic, includes the admission)
     alt rejected
-        R-->>A: SOLD_OUT, LIMIT_REACHED or SALE_NOT_ACTIVE
+        R-->>A: SOLD_OUT, LIMIT_REACHED, NOT_ADMITTED or SALE_NOT_ACTIVE
         A-->>U: Problem Details error
     else reserved
         R-->>A: reservationId
@@ -59,6 +77,9 @@ stateDiagram-v2
     CANCELLED --> [*]
 ```
 
+Paying and expiring lock the same row, so an order can never be both. An expired order returns its unit through an
+`OrderExpired` event. See [ADR 0009](adr/0009-payment-and-expiry.md).
+
 ## Failure scenarios
 
 Verified by hand in Phase 4. Phase 8 turns these into scripts. Measurements are in the
@@ -66,7 +87,7 @@ Verified by hand in Phase 4. Phase 8 turns these into scripts. Measurements are 
 
 | Failure | What happens |
 |---|---|
-| The worker is down | Purchases are still accepted. Orders are created when it returns |
+| The worker is down | Admitted users can still buy, and their orders are created when it returns. The queue stands still |
 | Kafka is down | Purchases get 503 and their units go back on sale. Nothing is lost |
 | Kafka dies after accepting events | It keeps them on disk, and the worker continues after the restart |
 | The API crashes after reserving | The recovery job publishes the reservation after a minute |
