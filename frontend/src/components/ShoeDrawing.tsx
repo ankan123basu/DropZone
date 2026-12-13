@@ -1,8 +1,9 @@
 import type { ShoeVersion } from '../lib/boxes.ts';
 
+// One drawing per version of the 3D shoe, in roughly the same colours
 const COLORS = { midnight: '#2a7fae', beach: '#d9a9a7', street: '#4a4a4a' } satisfies Record<ShoeVersion, string>;
 
-/** A shoe for products without a photo */
+/** Stands in for the 3D shoe while that loads, and where it cannot be shown. */
 export function ShoeDrawing({ version }: { version: ShoeVersion }) {
   const color = COLORS[version];
   const shade = `color-mix(in oklab, ${color}, black 28%)`;

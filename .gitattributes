@@ -7,3 +7,5 @@
 *.gif  binary
 *.ico  binary
 *.jar  binary
+*.webp binary
+*.glb  binary

@@ -79,7 +79,7 @@ function NewDrop() {
       <form onSubmit={onSubmit} className="space-y-5">
         <Field label="Shoe name" name="name" required maxLength={200} error={fieldError('name')} />
         <Field label="Description (optional)" name="description" maxLength={5000} error={fieldError('description')} />
-        <Field label="Photo link (optional)" name="imageUrl" type="url" hint="Without one, the page shows a drawing" error={fieldError('imageUrl')} />
+        <Field label="Photo link (optional)" name="imageUrl" type="url" hint="Without one, the page shows the 3D shoe" error={fieldError('imageUrl')} />
         <div className="grid grid-cols-2 gap-4">
           <Field label="Price in ₹" name="price" inputMode="decimal" required error={priceError} />
           <Field label="Pairs" name="stock" type="number" min={1} max={1_000_000} defaultValue={100} required error={fieldError('totalStock')} />

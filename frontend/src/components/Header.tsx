@@ -54,7 +54,12 @@ export function Footer() {
   return (
     <footer className="border-t-3 border-ink bg-paper">
       <p className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
-        A demo shop. No money is taken and nothing is shipped.
+        A demo shop. No money is taken and nothing is shipped. The 3D shoe is{' '}
+        <a className="font-bold underline" href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe">
+          Materials Variants Shoe
+        </a>{' '}
+        by Shopify, compressed, under{' '}
+        <a className="font-bold underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       </p>
     </footer>
   );
