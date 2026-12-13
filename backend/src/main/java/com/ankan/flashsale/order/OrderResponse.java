@@ -1,8 +1,10 @@
 package com.ankan.flashsale.order;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
+/** {@code payBefore} is the deadline while the order is unpaid, and null otherwise. */
 public record OrderResponse(
         UUID id,
         UUID reservationId,
@@ -10,9 +12,10 @@ public record OrderResponse(
         int quantity,
         long amountPaise,
         OrderStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant payBefore) {
 
-    static OrderResponse from(Order order) {
+    static OrderResponse from(Order order, Duration reservationTtl) {
         return new OrderResponse(
                 order.getId(),
                 order.getReservationId(),
@@ -20,6 +23,9 @@ public record OrderResponse(
                 order.getQuantity(),
                 order.getAmountPaise(),
                 order.getStatus(),
-                order.getCreatedAt());
+                order.getCreatedAt(),
+                order.getStatus() == OrderStatus.PENDING_PAYMENT
+                        ? order.getCreatedAt().plus(reservationTtl)
+                        : null);
     }
 }

@@ -75,6 +75,23 @@ public class Order {
         this.status = OrderStatus.CANCELLED;
     }
 
+    public void markPaid(Instant now) {
+        leavePending(OrderStatus.PAID, now);
+    }
+
+    public void markExpired(Instant now) {
+        leavePending(OrderStatus.EXPIRED, now);
+    }
+
+    /** Both transitions start from PENDING_PAYMENT, so an order can never be both paid and expired. */
+    private void leavePending(OrderStatus next, Instant now) {
+        if (status != OrderStatus.PENDING_PAYMENT) {
+            throw new IllegalStateException("Order " + id + " is " + status + " and cannot become " + next);
+        }
+        status = next;
+        updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

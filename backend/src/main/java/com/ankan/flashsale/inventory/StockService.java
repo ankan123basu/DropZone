@@ -99,10 +99,26 @@ public class StockService {
         return release(reservation, "ALWAYS");
     }
 
+    /**
+     * Puts the unit of an expired order back on sale. The idempotency key is left alone, so a very late retry of the
+     * original purchase still gets that reservation instead of silently buying again.
+     */
+    public ReleaseResult release(UUID saleId, UUID userId, UUID reservationId) {
+        SaleKeys keys = new SaleKeys(saleId);
+        // An order exists, so the reservation was claimed and has no in-flight entry to remove.
+        return runRelease(
+                saleId,
+                reservationId,
+                List.of(keys.config(), keys.stock(), keys.userCount(userId), keys.released(), keys.inFlight()),
+                "",
+                "ALWAYS");
+    }
+
     private ReleaseResult release(Reservation reservation, String mode) {
         SaleKeys keys = new SaleKeys(reservation.saleId());
-        ReleaseResult result = ReleaseResult.valueOf(redis.execute(
-                RELEASE,
+        return runRelease(
+                reservation.saleId(),
+                reservation.id(),
                 List.of(
                         keys.config(),
                         keys.stock(),
@@ -110,11 +126,16 @@ public class StockService {
                         keys.released(),
                         keys.inFlight(),
                         keys.idempotency(reservation.userId(), reservation.idempotencyKey())),
-                reservation.id().toString(),
                 reservation.inFlightEntry(),
-                mode));
+                mode);
+    }
+
+    private ReleaseResult runRelease(
+            UUID saleId, UUID reservationId, List<String> keys, String inFlightEntry, String mode) {
+        ReleaseResult result = ReleaseResult.valueOf(
+                redis.execute(RELEASE, keys, reservationId.toString(), inFlightEntry, mode));
         if (result == ReleaseResult.SALE_NOT_LOADED) {
-            log.warn("Reservation {} not released: sale {} is not in Redis", reservation.id(), reservation.saleId());
+            log.warn("Reservation {} not released: sale {} is not in Redis", reservationId, saleId);
         }
         return result;
     }

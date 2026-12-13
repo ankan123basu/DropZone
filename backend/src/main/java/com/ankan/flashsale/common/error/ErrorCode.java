@@ -19,6 +19,9 @@ public enum ErrorCode {
     SALE_NOT_ACTIVE(HttpStatus.CONFLICT),
     SOLD_OUT(HttpStatus.CONFLICT),
     LIMIT_REACHED(HttpStatus.CONFLICT),
+    ORDER_EXPIRED(HttpStatus.CONFLICT),
+    ORDER_ALREADY_PAID(HttpStatus.CONFLICT),
+    ORDER_NOT_PAYABLE(HttpStatus.CONFLICT),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS),
     /** Temporary failure. Retrying with the same Idempotency-Key is safe. */
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),

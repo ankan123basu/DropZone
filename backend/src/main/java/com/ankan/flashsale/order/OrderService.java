@@ -16,17 +16,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService {
 
-    static final String AGGREGATE = "Order";
-
     private final OrderRepository orders;
     private final SaleRepository sales;
     private final Outbox outbox;
+    private final OrderProperties properties;
     private final Clock clock;
 
-    public OrderService(OrderRepository orders, SaleRepository sales, Outbox outbox, Clock clock) {
+    public OrderService(
+            OrderRepository orders, SaleRepository sales, Outbox outbox, OrderProperties properties, Clock clock) {
         this.orders = orders;
         this.sales = sales;
         this.outbox = outbox;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -45,7 +46,7 @@ public class OrderService {
         Sale sale = sales.findWithProductById(reservation.saleId())
                 .orElseThrow(() -> new IllegalStateException("Unknown sale " + reservation.saleId()));
         Order order = orders.save(newOrder(event, sale));
-        outbox.add(AGGREGATE, order.getId(), "OrderCreated", OrderCreated.from(order));
+        outbox.add(OrderEvent.AGGREGATE, order.getId(), OrderEvent.CREATED, OrderEvent.from(order));
         return true;
     }
 
@@ -78,15 +79,19 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<OrderResponse> findRecent(UUID userId) {
-        return orders.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream().map(OrderResponse::from).toList();
+        return orders.findTop50ByUserIdOrderByCreatedAtDesc(userId).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public OrderResponse get(UUID orderId, UUID userId) {
         // Another user's order gives the same 404 as a missing one, so the reply does not reveal that it exists.
         return orders.findByIdAndUserId(orderId, userId)
-                .map(OrderResponse::from)
+                .map(this::toResponse)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Order not found."));
+    }
+
+    private OrderResponse toResponse(Order order) {
+        return OrderResponse.from(order, properties.reservationTtl());
     }
 
     private Order newOrder(ReservationCreated event, Sale sale) {

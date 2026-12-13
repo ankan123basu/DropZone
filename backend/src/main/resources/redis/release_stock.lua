@@ -1,6 +1,6 @@
 -- Returns one reserved unit to the sale, at most once per reservation.
 -- KEYS: 1 config, 2 stock, 3 user's count, 4 released reservations, 5 in-flight reservations,
---       6 idempotency key
+--       6 idempotency key (optional)
 -- ARGV: 1 reservation ID, 2 in-flight entry, 3 mode: IN_FLIGHT_ONLY or ALWAYS
 -- Returns RELEASED, ALREADY_RELEASED, CLAIMED or SALE_NOT_LOADED.
 
@@ -28,7 +28,7 @@ redis.call('DECR', KEYS[3])
 
 -- Forget the idempotency key, or the client's retry would be handed this cancelled reservation.
 -- The comparison protects a newer reservation that has since been made with the same key.
-if redis.call('GET', KEYS[6]) == ARGV[1] then
+if KEYS[6] and redis.call('GET', KEYS[6]) == ARGV[1] then
   redis.call('DEL', KEYS[6])
 end
 return 'RELEASED'
