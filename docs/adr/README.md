@@ -17,3 +17,5 @@ Copy [0000-template.md](0000-template.md) to start a new one, then add it to the
 | [0010](0010-waiting-room.md) | A waiting room that admits users, not tokens | Accepted |
 | [0011](0011-live-stock-over-sse.md) | Live stock over server-sent events | Accepted |
 | [0012](0012-frontend-session-and-retries.md) | Frontend session, retries and lost replies | Accepted |
+| [0013](0013-observability.md) | Metrics, logs and traces | Accepted |
+| [0014](0014-load-balancer.md) | Several API instances behind Nginx | Accepted |

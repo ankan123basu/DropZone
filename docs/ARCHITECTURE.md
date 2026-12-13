@@ -80,6 +80,14 @@ stateDiagram-v2
 Paying and expiring lock the same row, so an order can never be both. An expired order returns its unit through an
 `OrderExpired` event. See [ADR 0009](adr/0009-payment-and-expiry.md).
 
+## Watching it run
+
+- **Grafana** shows the crowd: attempts by result, stock, response times, and work waiting for the worker.
+- **Jaeger** shows one purchase: every step from the HTTP request to the last Kafka event.
+- **Logs** are JSON in Docker. Search for the `X-Request-Id` of a response to find its lines in every service.
+
+The reasons are in [ADR 0013](adr/0013-observability.md).
+
 ## Failure scenarios
 
 Verified by hand in Phase 4. Phase 8 turns these into scripts. Measurements are in the
@@ -90,5 +98,6 @@ Verified by hand in Phase 4. Phase 8 turns these into scripts. Measurements are 
 | The worker is down | Admitted users can still buy, and their orders are created when it returns. The queue stands still |
 | Kafka is down | Purchases get 503 and their units go back on sale. Nothing is lost |
 | Kafka dies after accepting events | It keeps them on disk, and the worker continues after the restart |
+| An API instance crashes | Nginx uses the others. Clients repeat the interrupted requests with the same key |
 | The API crashes after reserving | The recovery job publishes the reservation after a minute |
 | An event can never become an order | It goes to the dead-letter topic and its unit goes back on sale |

@@ -47,8 +47,8 @@ Accepted counts come from k6 and match the stock and reservations left in Redis 
 Conditions are the same as above, except that the app ran from its packaged jar.
 
 **These latencies are not a speed comparison with the naive endpoint.** Everything shares one busy laptop, the runs vary
-widely, and 1,000 requests are too few. This test is about correctness. Phase 7 measures speed with resource limits,
-several API instances and sustained load.
+widely, and 1,000 requests are too few. This test is about correctness. [Section 5](#5-dropzone-under-sustained-spike-load) measures speed with
+resource limits, several API instances and sustained load.
 
 ### What the first attempt uncovered
 
@@ -137,4 +137,70 @@ To repeat it, use the command from section 2 with `waiting-room.js`. Add `-e STO
 
 ## 5. DropZone under sustained spike load
 
-Phase 7.
+**13 Dec 2026.** Three API instances and one worker behind Nginx. The number of purchase attempts rises from 0 to the
+target in 10 seconds, stays there for 20 and falls for 5. The rate does not depend on the server: a slow server gets the
+same number of requests. There are as many buyers as attempts per second, each with an account, a token and an address of their own.
+
+| Target rate | Attempts | Pairs | Orders | Oversold | Errors | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|---|
+| 500/s | 13,749 | 250 | 250 | **0** | 0 | 3 ms | 7 ms | 15 ms |
+| 1,000/s | 27,499 | 500 | 500 | **0** | 0 | 3 ms | 7 ms | 39 ms |
+| 2,000/s, run 1 | 54,999 | 1,000 | 1,000 | **0** | 0 | 6 ms | 36 ms | 95 ms |
+| 2,000/s, run 2 | 54,999 | 1,000 | 1,000 | **0** | 0 | 5 ms | 15 ms | 47 ms |
+| 2,000/s, run 3 | 54,999 | 1,000 | 1,000 | **0** | 0 | 5 ms | 12 ms | 24 ms |
+| 3,500/s | 83,618 | 1,500 | 1,500 | **0** | 0 | 267 ms | 443 ms | 539 ms |
+
+Most attempts are rejections: "sold out", or "limit reached" for buyers who already have a pair. They take the same path
+through login, rate limits and Redis, but they skip Kafka. After each run, stock and open reservations in Redis were 0.
+
+![Grafana during two spikes to 2,000 attempts per second](../load-tests/results/grafana-spike-2000.png)
+
+**Where the limit is.** At 3,500 per second, k6 ran out of simulated users and could not send 12,631 attempts. The system
+peaked at about 3,100 per second. All three API instances used their full two cores, while Redis stayed at 71% and
+Postgres at 70% of one. More API instances should therefore raise the limit, but this laptop has no spare cores to show
+it. The trace below points to a cheaper gain: six of the seven Redis calls in a purchase belong to the two rate limits.
+
+![Trace of one purchase](images/trace.png)
+
+### An API instance crashes during the spike
+
+One of the three instances was killed shortly after the start of a spike to 2,000 per second.
+
+| Attempts | Orders | Oversold | Errors seen by buyers | Retried | p50 | p95 | p99 |
+|---|---|---|---|---|---|---|---|
+| 53,212 | 1,000 | **0** | 0 | 5 | 6 ms | 594 ms | 779 ms |
+
+The other two took over, but four cores were not quite enough. Replies became slower, and k6 could not send 1,787
+attempts. After its restart the third instance got its share of the traffic again.
+
+### 2,000 people in the waiting room
+
+2,000 buyers join at once for 1,000 pairs, wait, buy and pay. All 1,000 pairs were sold and paid, the other 1,000 buyers
+were told "sold out", and none of the 24,523 requests failed. Buyers were admitted after 5.5 seconds at the median and
+10.2 at most.
+
+### Conditions
+
+Intel Core i5-1240P, 16 GB RAM, Windows 11, Docker Desktop (16 CPUs, 8 GB). k6 2.4.0 ran on the same machine, next to
+the system under test, without a limit. 1% of requests were traced.
+
+| Container | CPU | Memory |
+|---|---|---|
+| API, each of 3 | 2 cores | 640 MB |
+| Worker | 1 core | 640 MB |
+| PostgreSQL 16 | 1 core | 512 MB |
+| Redis 7 | 1 core | 384 MB |
+| Kafka 4.3 | 1 core | 1 GB |
+| Nginx | 1 core | 128 MB |
+
+Everything shares one laptop and no real network is involved. The numbers show how the system behaves, not what it would
+reach in production. The runs followed each other on a warm system.
+
+**Reproduce it:** set `TRACING_SAMPLE_RATE=0.01` in `.env` and start the complete system (see the
+[README](../README.md#run-the-complete-system)). Then, from the repo root:
+
+```powershell
+docker run --rm --network dropzone_default -v "${PWD}/load-tests:/load-tests" -e BASE_URL=http://nginx -e RATE=2000 -e STOCK=1000 grafana/k6:2.4.0 run /load-tests/scripts/spike-purchase.js
+```
+
+Grafana shows the run live at http://localhost:3001.

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 6 complete; 7, Observability and scale, is next · **Deadline:** 24 Dec 2026
+**Current phase:** 7 complete; 8, Resilience, is next · **Deadline:** 24 Dec 2026
 
 Update this file after every feature: tick the box and add one line on what was done.
 
@@ -86,11 +86,11 @@ Update this file after every feature: tick the box and add one line on what was 
 
 ## Phase 7: Observability and scale (Sun 20 Dec)
 
-- [ ] JSON logs and custom metrics
-- [ ] Prometheus and the Grafana dashboard
-- [ ] Jaeger tracing (local)
-- [ ] `docker-compose.app.yml`: api x3, worker, Nginx, resource limits
-- [ ] Final k6 runs and `LOAD_TEST_REPORT.md`
+- [x] JSON logs and custom metrics ([ADR 0013](adr/0013-observability.md))
+- [x] Prometheus and the Grafana dashboard, provisioned from files, no login needed
+- [x] Jaeger tracing (local). One purchase is one trace, also across the outbox
+- [x] `docker-compose.app.yml`: api x3, worker, Nginx, website, resource limits ([ADR 0014](adr/0014-load-balancer.md))
+- [x] Final k6 runs and `LOAD_TEST_REPORT.md`: 2,000 attempts per second, 0 oversold, 0 errors
 
 *Done when:* graphs and numbers are saved and the report is written.
 
@@ -118,15 +118,17 @@ Update this file after every feature: tick the box and add one line on what was 
 - Reconciliation must tolerate the moment between a claim and its order (ADR 0008), for example by reporting only a
   mismatch seen twice in a row (Phase 8).
 - The worker loads sales into Redis, so a sale cannot open while every worker is down. Run two in production.
-- `/actuator/prometheus` needs no login, so that Prometheus can read it. Nginx must not expose `/actuator` (Phase 7).
-
+- `/actuator/prometheus` needs no login, so that Prometheus can read it. The production proxy must not forward it.
+- HTTP/2 needs HTTPS, so it comes with the production setup (ADR 0014).
+- The two rate limits cost six Redis calls per purchase. One script for both would free API capacity.
+- `dropzone_reconciliation_mismatch` comes with the reconciliation job (Phase 8).
+- `soak.js` has not been written.
 - The admin page has no reconciliation status yet, because the job does not exist (Phase 8).
-- `frontend/Dockerfile` comes with the Nginx setup (Phase 7).
-- Nginx must not buffer `/api/sales/*/stream`, and should serve HTTP/2 (Phase 7).
-- Queue status polling has no rate limit. Nginx can add one (Phase 7).
 
 ## Differences from CLAUDE.md
 
+- JSON logs come from Spring Boot itself, so there is no logstash-logback-encoder and no `logback-spring.xml`.
+- A `docker` profile, because `prod` refuses the example JWT secret and has no demo accounts.
 - Resetting a sale replaces it with a new one instead of refilling it. Late events of the old run could otherwise change
   the new stock.
 - Waiting room: `sale:{id}:queue` and `sale:{id}:admitted` instead of `queue:{saleId}` and one `admit:` key per user.

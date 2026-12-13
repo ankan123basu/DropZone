@@ -4,8 +4,8 @@
 
 A flash-sale backend designed to sell limited stock to thousands of simultaneous buyers without overselling.
 
-> **Status: in development.** The whole journey works in the browser, from the waiting room to a paid order. Monitoring,
-> the multi-instance setup and deployment are still to come.
+> **Status: in development.** The whole journey works in the browser, from the waiting room to a paid order. It runs on
+> three API instances with monitoring. Automatic consistency checks and deployment are still to come.
 > See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
 
 ## The problem
@@ -66,9 +66,25 @@ cd frontend; npm install; npm run dev
 | API docs (Swagger) | http://localhost:8081/swagger-ui.html |
 | Health | http://localhost:8081/actuator/health |
 | Kafka UI | http://localhost:8090 |
+| Grafana | http://localhost:3001 |
+| Jaeger | http://localhost:16686 |
 
 The dev profile creates `admin@dropzone.local` (password `local-admin`) and `user@dropzone.local` (password
 `local-user`). Log in through Swagger, then paste the token into **Authorize**.
+
+### Run the complete system
+
+Three API instances, a worker, Nginx, the website and all monitoring, with only Docker needed. Create `.env` first if
+you have not done so above:
+
+```powershell
+docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.app.yml up -d --build --wait
+```
+
+The website is then at http://localhost:8088. The accounts and the other addresses are the same as above. To stop it,
+use the same command with `down` instead of `up -d --build --wait`.
+
+### Test
 
 Run the tests with `.\mvnw.cmd verify` from `backend/`. They start their own containers, so only Docker is needed.
 
@@ -81,7 +97,15 @@ Run the tests with `.\mvnw.cmd verify` from `backend/`. They start their own con
 | Naive: count the orders, then insert | 139 to 184 | **39 to 84** |
 | DropZone: one atomic Redis Lua script | exactly 100 | **0** |
 
-With the naive endpoint, every extra buyer was told the purchase succeeded. Conditions and latencies are in the [load test report](docs/LOAD_TEST_REPORT.md).
+With the naive endpoint, every extra buyer was told the purchase succeeded.
+
+Three API instances behind Nginx then handled a spike of **2,000 purchase attempts per second** for 1,000 pairs: exactly
+1,000 orders, no errors, and a p99 between 24 and 95 ms over three runs. Killing one instance during the spike changed
+neither the number of orders nor the number of errors.
+
+![Grafana during two spikes](load-tests/results/grafana-spike-2000.png)
+
+Everything ran on one laptop. Conditions and latencies are in the [load test report](docs/LOAD_TEST_REPORT.md).
 
 ## Project structure
 
