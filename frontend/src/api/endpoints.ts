@@ -1,5 +1,5 @@
 import { request } from './client.ts';
-import type { Order, Product, QueueStatus, Sale, Session, Stats } from './types.ts';
+import type { Order, Product, QueueStatus, Reconciliation, Sale, Session, Stats } from './types.ts';
 
 interface Credentials {
   email: string;
@@ -42,4 +42,5 @@ export const api = {
   createSale: (body: NewSale) => request<Sale>('/admin/sales', { method: 'POST', body }),
   resetSale: (saleId: string) => request<Sale>(`/admin/sales/${saleId}/reset`, { method: 'POST' }),
   stats: () => request<Stats>('/admin/stats'),
+  reconciliation: () => request<Reconciliation>('/admin/reconciliation'),
 };

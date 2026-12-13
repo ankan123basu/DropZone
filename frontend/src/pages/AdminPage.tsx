@@ -4,6 +4,7 @@ import { serverNow } from '../api/client.ts';
 import { api } from '../api/endpoints.ts';
 import { ApiError } from '../api/errors.ts';
 import type { SaleStats } from '../api/types.ts';
+import { StockCheck } from '../components/StockCheck.tsx';
 import { Button, ErrorNote, Field, Label, Loading } from '../components/ui.tsx';
 import { useTitle } from '../hooks/useTitle.ts';
 import { dateTime, pairs, parsePrice } from '../lib/format.ts';
@@ -20,6 +21,10 @@ export function AdminPage() {
       <section>
         <h2 className="display mb-6 text-5xl">Recent drops</h2>
         <RecentDrops />
+      </section>
+      <section className="lg:col-span-2">
+        <h2 className="display mb-6 text-5xl">Stock check</h2>
+        <StockCheck />
       </section>
     </div>
   );

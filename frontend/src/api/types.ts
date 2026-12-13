@@ -67,6 +67,24 @@ export interface SaleStats {
   orders: Partial<Record<OrderStatus, number>>;
 }
 
+export interface SaleCheck {
+  saleId: string;
+  productName: string;
+  totalStock: number;
+  stock: number | null;
+  inFlight: number;
+  activeOrders: number;
+  /** Units found minus totalStock */
+  difference: number;
+  result: 'BALANCED' | 'MISSING_UNITS' | 'OVERSOLD' | 'NOT_IN_REDIS';
+}
+
+export interface Reconciliation {
+  checkedAt: string;
+  balanced: boolean;
+  sales: SaleCheck[];
+}
+
 export interface Stats {
   at: string;
   outboxPending: number;
