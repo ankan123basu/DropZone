@@ -178,6 +178,7 @@
                                         <include>com.ankan.flashsale.order</include>
                                         <include>com.ankan.flashsale.outbox</include>
                                         <include>com.ankan.flashsale.payment</include>
+                                        <include>com.ankan.flashsale.reconciliation</include>
                                     </includes>
                                     <limits>
                                         <limit>

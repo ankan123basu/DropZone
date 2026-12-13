@@ -31,6 +31,11 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
     @Query("SELECT s.id FROM Sale s WHERE s.status <> SCHEDULED AND s.endsAt > :cutoff")
     List<UUID> findStartedIdsEndingAfter(Instant cutoff);
 
+    @Query("""
+            SELECT s FROM Sale s JOIN FETCH s.product
+            WHERE s.status <> SCHEDULED AND s.endsAt > :cutoff ORDER BY s.createdAt DESC, s.id DESC""")
+    List<Sale> findStartedEndingAfter(Instant cutoff);
+
     @Query("SELECT s.id FROM Sale s WHERE s.status = LIVE")
     List<UUID> findLiveIds();
 
